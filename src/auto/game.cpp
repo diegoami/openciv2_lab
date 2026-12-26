@@ -2183,6 +2183,12 @@ uint __cdecl game_handle_game_over(void)
   case 5: ;
   }
   if (bot_game_over(human_civ[0], game_over_reason)) {
+    /* Scenario deadlines have no keep-playing prompt. Stop a single bot here. */
+    if (!game.multiplayer && game_over_reason == 5 && (game.game_flags & GAME_SCENARIO) &&
+        scenario.max_turns > 0 && game.turn == scenario.max_turns) {
+      game_over_reason = 0;
+      return 1;
+    }
     /* (port) a bot: the score sent, the windows awaiting clicks not shown
        and the Hall of Fame left to people (docs/BOTS.md) */
   }

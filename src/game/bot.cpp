@@ -1267,9 +1267,31 @@ EXTERN_C int bot_game_over(int civ, int reason)
         return 0;
     plat_log("bot: game over (%d)\n", reason);
     log_standings();
-    put(o, "{\"type\":\"game_over\",\"reason\":\"%s\",\"won\":%s,\"score\":%d,\"turn\":%d,\"year\":%d}",
-        reason >= 0 && reason < 6 ? kinds[reason] : "", (game.game_flags & GAME_WON) ? "true" : "false",
-        civ_calc_score(civ), (int)game.turn, (int)game.year);
+    // Retirement also sets GAME_WON. Only the score routine knows the objective tier.
+    int score = civ_calc_score(civ);
+    bool deadline = reason == 5 && (game.game_flags & GAME_SCENARIO) &&
+                    scenario.max_turns > 0 && game.turn == scenario.max_turns;
+    const char *result = reason == 1 || reason == 3 ? "win" :
+                         reason == 2 || reason == 4 ? "loss" : "unknown";
+    if (deadline && (scenario.flags[0] & 2)) {
+        static const char *tiers[] = {"decisive_victory", "marginal_victory", "draw",
+                                      "marginal_defeat", "decisive_defeat"};
+        int tier = civ_score.objective_outcome;
+        if (scenario.objective_civ && scenario.objective_civ != civ)
+            tier = 4 - tier;
+        result = tier < 2 ? "win" : tier == 2 ? "draw" : "loss";
+        put(o, "{\"tier\":\"%s\",\"objective_civ\":%d,\"objective_points\":%d,"
+               "\"seat_points\":%d,\"thresholds\":[%d,%d,%d,%d],",
+            tiers[tier], (int)scenario.objective_civ, (int)civ_score.objective_civ_value,
+            (int)civ_score.civ_objective_value, (int)scenario.victory_thresholds[0],
+            (int)scenario.marginal_victory_score, (int)scenario.marginal_defeat_score,
+            (int)scenario.decisive_defeat_score);
+    } else {
+        o = "{";
+    }
+    put(o, "\"type\":\"game_over\",\"reason\":\"%s\",\"outcome\":\"%s\",\"won\":%s,\"score\":%d,\"turn\":%d,\"year\":%d}",
+        deadline ? "deadline" : reason >= 0 && reason < 6 ? kinds[reason] : "", result,
+        !strcmp(result, "win") ? "true" : "false", score, (int)game.turn, (int)game.year);
     send(o);
     return 1;
 }

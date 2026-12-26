@@ -496,6 +496,8 @@ int __cdecl setup_start_scenario(void)
       if (choice < 0) continue;
     }
     dlg.Dialog::reset(1);
+    int requested_seat = start_scenario_seat();
+    int requested_option = -1;
     for (civ = 1; civ < 8; civ++) {
       if ((1 << ((byte)civ & 0x1f) & (uint)game.civs_alive) != 0) {
         text_clear();
@@ -508,8 +510,14 @@ int __cdecl setup_start_scenario(void)
         text_append_rparen();
         option = (dlg.add_option((const char *)&textbuf.buf,civ,0));
         option_civs[(uint)option->id] = civ;
+        if (civ == requested_seat)
+          requested_option = (int)option->id;
       }
     }
+    if (requested_seat && requested_option < 0)
+      return 1;
+    if (requested_seat)
+      dlg.set_default_choice((uint)requested_option);
     choice = dlg.show_modal(0);
     if (-1 < choice) {
       saved_turn.civ = (i8)human_civ[0];

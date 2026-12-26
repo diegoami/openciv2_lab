@@ -19,6 +19,14 @@ static char load_file[260];
 static int hotseat_menus;               /* the menus left before a hot-seat game's set-up */
 static int start_game_was_played;      /* (a game began) */
 
+EXTERN_C int start_scenario_seat(void)
+{
+    if (start_env && !strncmp(start_env, "scenario:", 9) &&
+        start_env[9] >= '1' && start_env[9] <= '7' && start_env[10] == ':' && start_env[11])
+        return start_env[9] - '0';
+    return 0;
+}
+
 EXTERN_C int start_main_menu_choice(void)
 {
     if (menu_done && start_env && *start_env && bot_wanted() && start_game_was_played) {
@@ -29,12 +37,21 @@ EXTERN_C int start_main_menu_choice(void)
         /* (the menu again: the game did not start; the player chooses) */
         if (defaults)
             plat_log("start: CIV2_START=%s: the game did not start\n", start_env);
+        if (defaults && bot_wanted())
+            exit(2);
         defaults = 0;
         return -1;
     }
     menu_done = 1;
     if (!start_env || !*start_env)
         return -1;
+    if (start_scenario_seat()) {
+        if (strlen(start_env + 11) >= sizeof load_file)
+            exit(2);
+        snprintf(load_file, sizeof load_file, "%s", start_env + 11);
+        defaults = 1;
+        return 3;
+    }
     if (!strcmp(start_env, "new")) {
         defaults = 1;
         return 0;                       /* Start a New Game */

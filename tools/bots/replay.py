@@ -41,7 +41,7 @@ def build(path):
         rec = json.loads(line)
         if rec['from'] == 'note':
             if current is not None:
-                events.append([current, 'note', rec['text']])
+                events.append([current, 'note', 'Live note · ' + rec['text']])
             continue
         m = rec['message']
         kind = m.get('type')
@@ -57,6 +57,12 @@ def build(path):
                 terrain[p] = s[2]
                 seen_first.setdefault(p, current)
             civ = m['civ']
+            if turns and turns[-1]['gov'] != civ['government']:
+                events.append([current, 'note', 'Review · Government changed to ' +
+                               hello['governments'][civ['government']]])
+            if len(m['cities']) in (1, 5, 10, 25, 50, 100) and (not turns or
+                    len(turns[-1]['c']) < len(m['cities'])):
+                events.append([current, 'note', 'Review · Cities under control %d' % len(m['cities'])])
             turns.append({
                 't': current, 'y': m['year'], 'g': civ['gold'], 'gov': civ['government'],
                 'r': [civ['tax'], civ['science'], civ['luxury']], 'a': len(civ['advances']),
@@ -69,6 +75,11 @@ def build(path):
                        else 'contact'] for o in m['others']],
                 'n': len(m['units']),
             })
+        elif rec['from'] == 'game' and kind == 'result' and current is not None:
+            for item in m.get('messages', []):
+                text = ' '.join(item.get('text', [])).strip()
+                if text and (' capture ' in text or 'wiped out' in text or item.get('victory')):
+                    events.append([current, 'message', text])
         elif rec['from'] == 'game' and kind == 'message' and current is not None:
             text = ' '.join(m.get('text', [])).strip()
             if text:
@@ -79,7 +90,7 @@ def build(path):
                                                       if m.get('civ') is not None else '')])
         elif rec['from'] == 'game' and kind == 'game_over':
             events.append([current, 'end', 'Game over: %s, %s, score %d, %d' % (
-                m['reason'], 'won' if m['won'] else 'lost', m['score'], m['year'])])
+                m['reason'], m.get('tier') or m.get('outcome') or {'conquest': 'win', 'spaceship': 'win', 'lost': 'loss', 'defeat': 'loss'}.get(m['reason'], 'unknown'), m['score'], m['year'])])
     if hello is None or not turns:
         sys.exit('replay: no hello or no turns in ' + path)
     W, H = hello['map']['width'], hello['map']['height']

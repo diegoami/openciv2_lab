@@ -422,7 +422,16 @@ class Result(_ResultOptional):
     ok: bool
 
 
-class GameOver(TypedDict):
+class OutcomeFields(TypedDict, total=False):
+    outcome: str
+    tier: str
+    objective_civ: int
+    objective_points: int
+    seat_points: int
+    thresholds: List[int]
+
+
+class GameOver(OutcomeFields):
     type: Literal['game_over']
     reason: str                           # spaceship (ours arrived), lost (a rival's), conquest, defeat, retired
     won: bool

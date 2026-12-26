@@ -219,7 +219,7 @@
     },
     "GameOver": {
       "type": "object", "required": ["type", "reason", "won", "score", "turn", "year"],
-      "properties": {"type": {"const": "game_over"}, "reason": {"enum": ["lost", "spaceship", "conquest", "defeat", "retired", ""], "description": "spaceship: ours arrived; lost: a rival's arrived; conquest: the others destroyed; defeat: ours destroyed; retired"}, "won": {"type": "boolean"}, "score": {"type": "integer"}, "turn": {"type": "integer"}, "year": {"type": "integer"}}
+      "properties": {"type": {"const": "game_over"}, "reason": {"enum": ["lost", "spaceship", "conquest", "defeat", "retired", "deadline", ""], "description": "spaceship: ours arrived; lost: a rival's arrived; conquest: the others destroyed; defeat: ours destroyed; retired"}, "outcome": {"enum": ["win", "loss", "draw", "unknown"]}, "tier": {"enum": ["decisive_victory", "marginal_victory", "draw", "marginal_defeat", "decisive_defeat"]}, "objective_civ": {"type": "integer"}, "seat_points": {"type": "integer"}, "objective_points": {"type": "integer"}, "thresholds": {"type": "array", "items": {"type": "integer"}, "minItems": 4, "maxItems": 4}, "won": {"type": "boolean"}, "score": {"type": "integer"}, "turn": {"type": "integer"}, "year": {"type": "integer"}}
     },
     "Error": {"type": "object", "required": ["type", "error"], "properties": {"type": {"const": "error"}, "error": {"type": "string"}, "line": {"type": "integer"}}},
     "End": {"type": "object", "required": ["type"], "properties": {"type": {"const": "end"}}},

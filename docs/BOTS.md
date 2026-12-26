@@ -1,3 +1,5 @@
+For paired experiments and verification, see [the lab guide](LAB.md).
+
 # Bots
 
 A program can take the human player's place: a bot. OpenCiv2 starts it when a game is
@@ -301,7 +303,7 @@ question's) outside an action, during another civilization's turn for one. No an
 
 **`game_over`**: the game is over: `reason` (`conquest`: the others destroyed;
 `spaceship`: ours arrived; `defeat`: ours destroyed; `lost`: a rival's spaceship arrived; `retired`;
-also a scenario's end), `won`, `score`, `turn`, `year`. The game then asks whether to
+or `deadline` for a scenario turn limit), `outcome` (win, draw, loss or unknown), `won`, `score`, `turn`, `year`. The game then asks whether to
 keep playing (a `question`; its default, "No", ends the game). Before it, a won game's message
 has `"victory": true` (the victory screen's text, or the spaceship's arrival: section
 `CENTAURI`). A city taken, yours or another's (section `CITYCAPTURE` or `CITYCAPTURE2`), has
