@@ -68,3 +68,5 @@ The paired strategies received identical first turn observations on seeds 3 and 
 The direct SCN regression uses binary 5c33d4139fef. It adds a temporary event file and tests a save and the standard scenario dialog. Starting at turn 90, seats 1 and 3 each received the event once on turn 91. On turn 92 the designated side lost decisively and the opposing seat won decisively. Both replays verified. No objective changed hands in this test. A real historical run still needs a capture and comparison with the original game.
 
 The same regression also passed with test_classic.sav, seats 1 and 2, turn 3 deadline. The final scenario-enabled build reproduced the ordinary seed 7 prefix digest in 6.30 seconds. The full ordinary runs used the earlier binary recorded above.
+
+The second single-worker game, elephants on seed 3, took 345 seconds to play and 454 seconds including replay and export. The serial pair took 1,010 seconds versus 743 seconds with two workers, about 1.36 times the throughput in this measurement. Different background loads make that ratio unsuitable as a scaling guarantee.
