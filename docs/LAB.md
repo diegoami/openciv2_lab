@@ -34,7 +34,7 @@ OpenCiv2 `d37b83b`, binary `95a545a30d70`, with the original 5.4.0f Patch 3 reso
 
 | Workload | Seat and seeds | Observed result |
 |---|---|---|
-| Ordinary small game, Chieftain, elephants | Roman, 7 | Conquest, AD 900, turn 246, score 998. 237.11 s play, 364.25 s including independent replay and export. 37,432,484-byte transcript. |
+| Ordinary small game, Chieftain, elephants | Roman, 7, three runs | Conquest, AD 900, turn 246, score 998 in all three. Two concurrent repeats took 81.24–81.74 s to play, 59.69–60.08 s to verify and 1.12–1.24 s to export. The earlier heavily contended run took 237.11 s to play and 364.25 s overall. All three 37,432,484-byte transcripts matched. |
 | Alexander, supplied scenario | Persian, 3, 7, 11 | Three decisive wins at turn 150. The designated Macedonian side held one objective point against thresholds 28 / 21 / 16 / 10. First policy revision, 15.91–30.35 s play and 14.49–43.64 s verification. Waking spare reserves also gave three decisive wins, with Macedonian points 5, 3 and 1. |
 | American Civil War, supplied scenario | Confederate, 7 | Marginal victory at turn 84. The Union held 39 objective points against thresholds 53 / 46 / 40 / 33. Confederate score 830. A scripted dispatch matched the installed event at turn 28. The reserve-waking run with the same seed drew. |
 | WWII, original campaign | Axis, 3, 7, 11 | Four verified losses across the two policy variants. Seed 7 captured Paris and later lost it in the first baseline. Three Allied seeds drew under each of two variants. One French seed drew. The Soviet seat stalled before the first turn view. |
