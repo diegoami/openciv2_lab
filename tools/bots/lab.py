@@ -13,14 +13,28 @@ import sys
 import tempfile
 import time
 
+import replay
+
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 STRATEGIES = ('expand', 'elephants', 'turtle', 'space', 'objectives')
+STARTUP_INI = '[Civilization Gold]\nHerald Warning Shown=1\n'
 
 
 def digest(path):
     with path.open('rb') as f:
         return hashlib.file_digest(f, 'sha256').hexdigest()
+
+
+def input_version(path):
+    with path.open('rb') as stream:
+        header = stream.read(12)
+    if len(header) != 12 or not header.startswith(b'CIVILIZE\x00\x1a'):
+        raise ValueError('expected a Civilization II save or scenario header')
+    version = int.from_bytes(header[10:12], 'little')
+    if not 0x26 <= version <= 0x2c:
+        raise ValueError(f'unsupported input version 0x{version:02x} for the MGE lab')
+    return version
 
 
 def identity(root):
@@ -84,9 +98,13 @@ def classify(record, seat):
     if not result or not turns or last != 'end' or not hello or (seat and seat != hello):
         raise ValueError('incomplete session or wrong seat')
     outcome = result.get('outcome', 'unknown')
-    if result['reason'] == 'deadline' and not result.get('tier'):
-        outcome = 'unknown'
-    if result['reason'] not in ('deadline', 'conquest', 'spaceship') and outcome == 'win':
+    if result['reason'] == 'deadline':
+        expected = {'decisive_victory': 'win', 'marginal_victory': 'win', 'draw': 'draw',
+                    'decisive_defeat': 'loss', 'marginal_defeat': 'loss'}.get(result.get('tier'))
+        if expected != outcome:
+            outcome = 'unknown'
+    if outcome == 'win' and (result.get('won') is not True or
+            result['reason'] not in ('deadline', 'conquest', 'spaceship')):
         outcome = 'unknown'
     return dict(seat=hello, turns=turns, result=result, outcome=outcome)
 
@@ -95,6 +113,8 @@ def launch(args, folder, strategy, seed, verify):
     game = folder / ('verify' if verify else 'play')
     game.mkdir()
     shutil.copyfile(ROOT / 'harness/CIV2.DAT', game / 'CIV2.DAT')
+    # Classic installs show the herald prompt before the bot protocol starts.
+    (game / 'CIV.INI').write_text(STARTUP_INI, encoding='ascii')
     record = folder / 'session.jsonl'
     ok = folder / 'verified'
     command = [sys.executable, HERE / ('objectives.py' if strategy == 'objectives' else 'conqueror.py')]
@@ -112,6 +132,8 @@ def launch(args, folder, strategy, seed, verify):
         start = []
     else:
         start = ['--load=' + args.save if args.save else '--new']
+    if args.classic:
+        start.append('--hd=0')
     with (game / 'console.log').open('wb') as log:
         proc = subprocess.Popen([args.exe, game, *start], cwd=game, env=env,
                                 stdout=log, stderr=log, start_new_session=True)
@@ -145,15 +167,27 @@ def run(args, config, job):
         record = folder / 'session.jsonl'
         details = classify(record, args.seat)
         summary['digest'] = digest(record)
+        summary['recording_bytes'] = record.stat().st_size
+        verifying = time.monotonic()
         launch(args, folder, strategy, seed, True)
+        summary['verify_seconds'] = time.monotonic() - verifying
         if digest(record) != summary['digest']:
             raise ValueError('record changed during verification')
         if details['outcome'] == 'win':
-            title = (f"MGE · {strategy} · seed {seed} · seat {details['seat']} · "
-                     f"{config['difficulty']} · {config['count']} planned runs · "
-                     f"no reloads · {config['binary'][:12]}")
-            subprocess.run([sys.executable, HERE / 'replay.py', record, folder / 'index.html',
-                            '--title', title], check=True)
+            title = args.title or f"MGE · {strategy} · seat {details['seat']}"
+            exporting = time.monotonic()
+            replay.write_html(record, folder / 'index.html', title=title,
+                              scenario_summary=bool(args.save or args.scenario),
+                              omit_text=args.classic,
+                              provenance={'Strategy': strategy, 'Seed': seed, 'Seat': details['seat'],
+                                          'Difficulty': config['difficulty'], 'Runs in batch': config['count'],
+                                          'Reloads during play': 0, 'Engine SHA-256': config['binary'],
+                                          'Policy SHA-256': config['scripts']['objectives.py' if strategy == 'objectives' else 'conqueror.py'],
+                                          'Input tree SHA-256': config['inputs'],
+                                          'Transcript SHA-256': summary['digest'],
+                                          'Verification': 'Recorded orders replayed in a fresh engine process',
+                                          'targets': args.target})
+            summary['export_seconds'] = time.monotonic() - exporting
         summary.update(**details, status='verified')
     except subprocess.TimeoutExpired:
         summary['status'] = 'timeout'
@@ -178,23 +212,31 @@ def main():
     source.add_argument('--save', help='prepared initial SAV relative to files')
     p.add_argument('--seat', type=int, choices=range(1, 8))
     p.add_argument('--target', action='append', default=[], help='known objective city name')
+    p.add_argument('--title', help='title for an exported winning walkthrough')
     p.add_argument('--timeout', type=int, default=1200)
     p.add_argument('--workers', type=int, choices=range(1, 33), default=1)
     args = p.parse_args()
     args.files, args.out, args.exe = (x.resolve() for x in (args.files, args.out, args.exe))
     if args.out.is_relative_to(args.files) or not args.exe.is_file() or not args.files.is_dir():
         p.error('supply engine and private MGE directory, with output outside it')
-    if not any(f.name.lower() in ('rules.txt', 'game.txt') for f in args.files.iterdir()):
+    input_names = {f.name.lower() for f in args.files.iterdir()}
+    args.classic = {'rules.txt', 'game.txt'} <= input_names
+    if input_names.isdisjoint({'rules.txt', 'game.txt'}):
         if not (ROOT / 'data/native/hd').is_dir():
             p.error('empty input requires the OpenCiv2 HD pack')
-    elif not {'rules.txt', 'game.txt'} <= {f.name.lower() for f in args.files.iterdir()}:
+    elif not args.classic:
         p.error('MGE rules or game text missing')
     initial = args.scenario or args.save
+    version = None
     if initial:
         path = (args.files / initial).resolve()
         if not (args.seat and path.is_relative_to(args.files) and path.is_file()
                 and path.suffix.lower() == ('.scn' if args.scenario else '.sav') and not Path(initial).is_absolute()):
             p.error('use --seat with an existing relative SAV or SCN')
+        try:
+            version = input_version(path)
+        except ValueError as exc:
+            p.error(str(exc))
     if 'objectives' in args.strategy and not (initial and args.target):
         p.error('objectives requires --save or --scenario, and --target')
     jobs = [(s, seed) for seed in args.seed for s in args.strategy]
@@ -202,9 +244,10 @@ def main():
         p.error('duplicate jobs or invalid timeout')
     config = dict(binary=digest(args.exe), inputs=identity(args.files), scripts=identity_py(),
                   resources=identity(ROOT / 'data/native'),
-                  options=digest(ROOT / 'harness/CIV2.DAT'), save=args.save, scenario=args.scenario, seat=args.seat,
+                  options=digest(ROOT / 'harness/CIV2.DAT'), classic=args.classic,
+                  save=args.save, scenario=args.scenario, seat=args.seat, input_version=version,
                   difficulty='from input' if initial else f'level {args.level}', level=args.level,
-                  target=args.target, seeds=args.seed, strategies=args.strategy, count=len(jobs))
+                  target=args.target, title=args.title, seeds=args.seed, strategies=args.strategy, count=len(jobs))
     args.out.mkdir(parents=True, exist_ok=True)
     manifest = args.out / 'manifest.json'
     if manifest.exists():

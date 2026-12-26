@@ -7,9 +7,10 @@
 <style>
 :root{color-scheme:dark;--bg:#14181d;--panel:#1c222a;--ink:#eef1f4;--dim:#9aa6b2;--line:#2c343e;--me:#ffffff;--acc:#ffb020}
 *{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
 html,body{height:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,system-ui,sans-serif;overflow-x:clip}
-header{padding:16px max(2vw,16px) 8px;display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 24px}
+header{padding:26px max(2vw,16px) 12px;display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 24px}
 h1{font-size:clamp(26px,3.4vw,40px);line-height:1.05;margin:0;font-weight:800;font-stretch:112%}
 .when{font-size:clamp(20px,2.4vw,30px);font-weight:700;color:var(--acc);font-variant-numeric:tabular-nums}
 main{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(280px,1fr);gap:16px;padding:8px max(2vw,16px) 24px}
@@ -38,6 +39,11 @@ h2{font-size:17px;margin:0 0 6px;font-weight:700}
 .log p:last-child{border:0}
 .log .t{color:var(--dim);font-variant-numeric:tabular-nums}
 .log .note{color:#9ed0ff}.log .capture{color:var(--acc);font-weight:700}.log .ask{color:var(--dim)}.log .victory,.log .end{color:#7dff9a;font-weight:700}
+.log .review{color:#dfc4ff}.end-card{padding:12px 16px;border:1px solid var(--line);border-radius:8px;background:var(--panel)}
+.end-card p{margin:4px 0;color:var(--dim)}.end-card strong{color:var(--acc);font-size:19px}
+.chapters{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}.chapters button{font-size:14px;min-height:38px}
+details{font-size:14px;color:var(--dim);margin-top:16px}summary{cursor:pointer;color:var(--ink)}
+.build{display:grid;grid-template-columns:max-content minmax(0,1fr);column-gap:12px;row-gap:4px}.build dd{margin:0;overflow-wrap:anywhere}
 .key{color:var(--dim);font-size:14px;display:flex;flex-wrap:wrap;gap:4px 14px}
 label{display:flex;align-items:center;gap:6px;font-size:14px;color:var(--dim);min-height:44px}
 input[type=checkbox]{width:20px;height:20px;accent-color:var(--acc)}
@@ -48,7 +54,8 @@ input[type=checkbox]{width:20px;height:20px;accent-color:var(--acc)}
 <header><h1>__TITLE__</h1><div class="when" id="when"></div></header>
 <main>
 <section>
-<div class="map"><canvas id="cv"></canvas><div id="tip"></div></div>
+<div class="chapters" id="chapters" aria-label="Chapters"></div>
+<div class="map"><canvas id="cv" aria-label="Player-view map"></canvas><div id="tip"></div></div>
 <div class="bar">
 <button id="prev" aria-label="Previous turn">◀</button>
 <button id="play">Play</button>
@@ -57,16 +64,19 @@ input[type=checkbox]{width:20px;height:20px;accent-color:var(--acc)}
 <select id="speed" aria-label="Speed"><option value="600">Slow</option><option value="220" selected>Normal</option><option value="70">Fast</option></select>
 </div>
 <div class="strip" id="strip"></div>
-<div class="key">
+<div class="key" id="map-key">
 <span>▲ attacker</span><span>■ defender</span><span>● settler</span><span>◆ ship</span><span>✚ diplomat</span><span>big square: city, its size inside</span><span>gold strip: cities captured</span>
 </div>
+<p class="key" id="schematic" hidden>Positions of contested cities observed by the player. Gold marks gains and red marks losses.</p>
 <div class="bar">
-<label><input type="checkbox" id="showU" checked> Units</label>
-<label><input type="checkbox" id="showE" checked> Others' units</label>
-<label><input type="checkbox" id="trail" checked> Show where the war is (cities changing hands)</label>
+<label id="my-units"><input type="checkbox" id="showU" checked> Units</label>
+<label id="other-units"><input type="checkbox" id="showE" checked> Others' units</label>
+<label><input type="checkbox" id="trail" checked> Highlight changes in city control</label>
 </div>
+<details id="reproduction" hidden><summary>Reproduce this run</summary><dl class="build" id="build"></dl></details>
 </section>
 <aside>
+<div class="end-card" id="ending" hidden></div>
 <div class="figs" id="figs"></div>
 <div><h2>Other civilizations</h2><div class="civs" id="civs"></div></div>
 <div><h2>What happened</h2><div class="log" id="log"></div></div>
@@ -93,10 +103,16 @@ for(let k=1;k<T.length;k++){
   const theirs=new Set(T[k-1].e.map(c=>c[0]+','+c[1]));
   const lost=[...a].filter(p=>!b.has(p)), won=[...b].filter(p=>!a.has(p)&&theirs.has(p));
   changes[k]={lost,won};
+  for(const city of T[k].c) if(won.includes(city[0]+','+city[1])){
+    (byTurn[T[k].t] ||= []).push([T[k].t,'review',`Captured ${city[3]}`]);
+  }
+  for(const city of T[k-1].c) if(lost.includes(city[0]+','+city[1])){
+    (byTurn[T[k].t] ||= []).push([T[k].t,'review',`Lost control of ${city[3]}`]);
+  }
 }
 function size(){
   const w=cv.parentElement.clientWidth;
-  cell=Math.max(6,Math.floor(w/(cols+0.5)));
+  cell=Math.max(1,w/(cols+0.5));
   const dpr=window.devicePixelRatio||1;
   cv.width=Math.round((cols+0.5)*cell*dpr); cv.height=Math.round(rows*cell*0.86*dpr);
   cv.style.height=(rows*cell*0.86)+'px';
@@ -116,7 +132,14 @@ function shape(k,x,y,r,col){
 function draw(){
   const t=T[i];
   ctx.fillStyle='#0b0e12';ctx.fillRect(0,0,cv.width,cv.height);
-  for(let y=0;y<rows;y++)for(let c=0;c<cols;c++){
+  if(D.scenarioSummary){
+    ctx.strokeStyle='#202b36';ctx.lineWidth=1;
+    const gap=Math.max(18,cell*5);
+    ctx.beginPath();
+    for(let x=gap;x<cols*cell;x+=gap){ctx.moveTo(x,0);ctx.lineTo(x,rows*cell*.86)}
+    for(let y=gap;y<rows*cell*.86;y+=gap){ctx.moveTo(0,y);ctx.lineTo(cols*cell,y)}
+    ctx.stroke();
+  }else for(let y=0;y<rows;y++)for(let c=0;c<cols;c++){
     const k=y*cols+c, f=D.first[k];
     if(D.ter[k]==255||f>t.t)continue;
     const x=c*2+(y&1);const [X,Y]=px(x,y);
@@ -140,9 +163,11 @@ function draw(){
 }
 function panel(){
   const t=T[i];
-  $('when').textContent=`Turn ${t.t} · ${t.y<0?(-t.y)+' B.C.':t.y+' A.D.'}`;
+  const date=D.scenarioSummary?`Calendar value ${t.y}`:t.y<0?`${-t.y} B.C.`:`${t.y} A.D.`;
+  $('when').textContent=`Turn ${t.t} · ${date}`;
   $('turn').value=i;
-  const figs=[['Cities',t.c.length],['Units',t.n],['Advances',t.a],['Gold',t.g],['Government',D.gov[t.gov]],['Tax / sci / lux',t.r.join(' / ')]];
+  const figs=[['Cities',t.nc],['Units',t.n],['Advances',t.a],['Gold',t.g],['Government',D.gov[t.gov]],['Tax / sci / lux',t.r.join(' / ')]];
+  if(t.heldTargets!==undefined)figs.push(['Strategy targets held',t.heldTargets]);
   $('figs').innerHTML=figs.map(f=>`<div class="fig"><b>${esc(f[1])}</b><span>${esc(f[0])}</span></div>`).join('');
   $('civs').innerHTML=t.o.map(o=>`<span class="civ"><i style="background:${civCol(o[0])}"></i>${esc(civName(o[0]))}: <span class="${o[1]=='war'?'war':''}">${esc(o[1])}</span></span>`).join('')||'<span class="civ">none met</span>';
   const lo=Math.max(0,i-12), rows=[];
@@ -151,9 +176,9 @@ function panel(){
 }
 function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c])}
 function strip(){
-  const el=$('strip'), w=el.clientWidth||600, h=64, n=T.length, mx=Math.max(...T.map(t=>t.c.length),1);
+  const el=$('strip'), w=el.clientWidth||600, h=64, n=T.length, mx=Math.max(...T.map(t=>t.nc),1);
   let bars='';
-  for(let k=0;k<n;k++){const x=k/n*w, bh=T[k].c.length/mx*(h-14);bars+=`<rect x="${x.toFixed(1)}" y="${(h-bh).toFixed(1)}" width="${Math.max(1,w/n).toFixed(1)}" height="${bh.toFixed(1)}" fill="#4a5866"/>`;
+  for(let k=0;k<n;k++){const x=k/n*w, bh=T[k].nc/mx*(h-14);bars+=`<rect x="${x.toFixed(1)}" y="${(h-bh).toFixed(1)}" width="${Math.max(1,w/n).toFixed(1)}" height="${bh.toFixed(1)}" fill="#4a5866"/>`;
     const ch=changes[k];if(ch&&ch.won.length)bars+=`<rect x="${x.toFixed(1)}" y="0" width="${Math.max(2,w/n).toFixed(1)}" height="6" fill="#ffb020"/>`;
     if(ch&&ch.lost.length)bars+=`<rect x="${x.toFixed(1)}" y="7" width="${Math.max(2,w/n).toFixed(1)}" height="6" fill="#ff5a5a"/>`;}
   const cx=i/n*w;
@@ -167,6 +192,31 @@ $('turn').max=T.length-1;
 $('prev').onclick=()=>go(i-1);$('next').onclick=()=>go(i+1);$('play').onclick=play;
 $('turn').oninput=e=>go(+e.target.value);
 $('speed').onchange=()=>{if(timer){play();play();}};
+if(D.scenarioSummary){
+  $('schematic').hidden=false;
+  for(const id of ['map-key','my-units','other-units'])$(id).style.display='none';
+}
+const chapter=(label,k)=>{
+  const button=document.createElement('button');button.textContent=label;
+  button.onclick=()=>go(k);$('chapters').append(button);
+};
+chapter('Opening',0);
+const firstCapture=changes.findIndex(change=>change?.won.length);
+const firstLoss=changes.findIndex(change=>change?.lost.length);
+if(firstCapture>=0)chapter('First capture',firstCapture);
+if(firstLoss>=0)chapter('First loss',firstLoss);
+if(T.length>1)chapter(D.ending?'Final position':'Latest position',T.length-1);
+if(D.ending){
+  const e=D.ending, title=(e.tier||e.outcome||'unknown').replaceAll('_',' ');
+  const points=e.seat_points===undefined?'':`<p>Seat objectives ${e.seat_points} · Designated side ${e.objective_civ} held ${e.objective_points}</p>`;
+  const tiers=e.thresholds?`<p>Designated-side thresholds ${e.thresholds.map(esc).join(' / ')}</p>`:'';
+  $('ending').hidden=false;
+  $('ending').innerHTML=`<strong>${esc(title)}</strong><p>${esc(e.reason)} · Turn ${e.turn} · Score ${e.score}</p>${points}${tiers}`;
+}
+if(Object.keys(D.provenance).length){
+  $('reproduction').hidden=false;
+  $('build').innerHTML=Object.entries(D.provenance).map(([k,v])=>`<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('');
+}
 for(const id of ['showU','showE','trail'])$(id).onchange=draw;
 $('strip').onclick=e=>{const r=e.currentTarget.getBoundingClientRect();go(Math.round((e.clientX-r.left)/r.width*T.length))};
 document.addEventListener('keydown',e=>{if(e.target.tagName=='INPUT'&&e.target.type!='checkbox')return;
@@ -178,7 +228,7 @@ cv.onmousemove=e=>{const b=cv.getBoundingClientRect(),mx=e.clientX-b.left,my=e.c
   const tip=$('tip');if(hit){tip.textContent=hit;tip.style.display='block';tip.style.left=Math.min(mx+12,b.width-160)+'px';tip.style.top=(my+12)+'px'}else tip.style.display='none'};
 cv.onmouseleave=()=>$('tip').style.display='none';
 const ro=new ResizeObserver(()=>{size();draw();strip()});ro.observe(cv.parentElement);
-size();go(T.length-1);
+size();go(0);
 }
 </script>
 </body>

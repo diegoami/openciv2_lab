@@ -8,6 +8,7 @@ import tempfile
 import unittest
 
 import lab
+import replay
 
 
 class LabTests(unittest.TestCase):
@@ -39,17 +40,42 @@ class LabTests(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     lab.classify(path, 1)
 
+    def test_scenario_export_omits_map_and_text(self):
+        hello = dict(type='hello', civ=1, map=dict(width=10, height=10), unit_types=[], governments=['Example'])
+        first = dict(type='turn', turn=1, year=1, units=[], cities=[], others=[],
+                     seen_cities=[dict(x=2, y=2, size=1, name='Captured city', owner=2),
+                                  dict(x=4, y=2, size=2, name='Unchanged city', owner=2)],
+                     seen_units=[], squares=[[0, 0, 1]],
+                     civ=dict(gold=0, government=0, tax=0, science=0, luxury=0, advances=[], researching=-1))
+        second = dict(first, turn=2, cities=[dict(x=2, y=2, size=1, name='Captured city')],
+                      seen_cities=first['seen_cities'][1:])
+        private_message = dict(type='message', text=['Private scenario dialogue'])
+        ending = dict(type='game_over', reason='deadline', outcome='win', tier='marginal_victory',
+                      score=1, turn=2, year=2)
+        rows = [json.dumps({'from': 'game', 'message': m}) for m in
+                (hello, first, private_message, second, ending)]
+        result = replay.read_record(rows, 'synthetic', True, True, {'captured city'})
+        self.assertEqual(result['ter'], [])
+        self.assertEqual(result['turns'][1]['heldTargets'], 1)
+        self.assertEqual(result['ending']['tier'], 'marginal_victory')
+        self.assertIn('Captured city', json.dumps(result))
+        self.assertNotIn('Private scenario dialogue', json.dumps(result))
+        self.assertNotIn('Unchanged city', json.dumps(result))
+
     def test_parallel_resume(self):
         # A tiny protocol peer drives the real objective bot and verifier without game assets.
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             files = root/'inputs'
             files.mkdir()
-            for f in ('game.txt','rules.txt','test.sav'):
+            for f in ('game.txt', 'rules.txt'):
                 (files/f).touch()
+            (files/'test.sav').write_bytes(b'CIVILIZE\x00\x1a\x2c\x00')
             engine = root/'peer'
             engine.write_text("""#!/usr/bin/env python3
 import subprocess,os,json
+from pathlib import Path
+assert 'Herald Warning Shown=1' in Path('CIV.INI').read_text()
 p=subprocess.Popen(os.environ['CIV2_BOT'],shell=True,stdin=-1,stdout=-1,text=True)
 def send(kind,**data):
     print(json.dumps(dict(type=kind,**data)),file=p.stdin,flush=True)
@@ -82,6 +108,10 @@ raise SystemExit(p.wait())
             self.assertEqual([r['status'] for r in bad['attempts']], ['error', 'error'])
             (files/'rules.txt').write_text('changed')
             self.assertNotEqual(subprocess.run(args, capture_output=True).returncode, 0)
+            (files/'test.sav').write_bytes(b'CIVILIZE\x00\x1a\x32\x00')
+            unsupported = subprocess.run(args, capture_output=True)
+            self.assertEqual(unsupported.returncode, 2)
+            self.assertIn(b'unsupported input version 0x32', unsupported.stderr)
 
     def test_native_result_boundaries(self):
         # Exercise the actual scoring and protocol fragments with small synthetic inputs.
