@@ -5359,6 +5359,9 @@ i32 __cdecl civ_can_research_advance(int civ,int advance)
 {
   int known;
   
+  if (tot_advance_state(civ,advance) == TOT_NOT_HAD) {  /* (lab) */
+    return 0;
+  }
   if ((((advances[advance].enabled != '\0') &&
        (known = civ_has_advance(civ,advance), known == 0)) &&
       (known = civ_has_advance(civ,advances[advance].preq[0]), known != 0)) &&
@@ -5460,6 +5463,9 @@ int __cdecl civ_pick_research_advance(int civ)
   candidates = 0;
   for (advance = 0; advance < ADV_COUNT; advance++) {
     value = civ_can_research_advance(civ,advance);
+    if (tot_advance_state(civ,advance) != TOT_FREE) {  /* (lab) */
+      value = 0;
+    }
     if (((value != 0) && ((advances[advance].preq[0] != -2 || (advances[advance].preq[1] != -2))))
        && (((1 << ((byte)civ & 0x1f) & (uint)game.human_players) == 0 ||
            (((candidates == 0 || (game.difficulty == DIFF_CHIEFTAIN)) ||
@@ -5949,6 +5955,9 @@ int __cdecl civ_choose_research_dialog(int civ,int forced)
       choice_dialog.set_list_indent(0x4b,0);
       count = 0;
       for (advance = 0; advance < ADV_COUNT; advance++) {
+        if (tot_advance_state(civ,advance) != TOT_FREE) {  /* (lab) */
+          continue;
+        }
         if (((((advances[advance].enabled != '\0') &&
               (known = civ_has_advance(civ,advance), known == 0)) &&
              ((known = civ_has_advance(civ,advances[advance].preq[0]), known != 0 &&
@@ -7113,6 +7122,9 @@ void __cdecl civ_steal_advance(int civ,int civ2)
         dialog2.load_game_text((const char *)&str_takeciv_2);
       }
       for (advance = 0; advance < ADV_COUNT; advance++) {
+        if (tot_advance_kept(civ,civ2,advance)) {  /* (lab) */
+          continue;
+        }
         known = civ_has_advance(civ,advance);
         if ((((known == 0) && (known = civ_has_advance(civ2,advance), known != 0)) &&
             ((((game.game_flags & GAME_SCENARIO) == 0 || ((scenario.flags[0] & 0x10) == 0)) ||

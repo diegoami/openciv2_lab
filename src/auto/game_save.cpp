@@ -1102,7 +1102,7 @@ int __cdecl game_load_dialog(int is_scenario,i32 unused_arg,int show_title)
     load_error = save_read_game(file_path);
     if (load_error == 0) {
       ui_flush_input();
-      if ((scenario_events_loaded == 0) && ((game.game_flags & GAME_SCENARIO) != 0)) {
+      if ((scenario_events_loaded == 0) && (((game.game_flags & GAME_SCENARIO) != 0) || tot_events_saved() != 0)) {
         scenario_events_loaded = 0;
         __chdir(((i8 *)&net_map_lock_slots_block.scenario_dir_path));
         crt_strcpy(events_path,str_events);
@@ -1113,6 +1113,7 @@ int __cdecl game_load_dialog(int is_scenario,i32 unused_arg,int show_title)
           ((ScenarioEvents *)((i8 *)&unit_types_block.scenario_events))->reset(50000);
           if (tot.active != 0) {  /* (lab) ToT's events have a reader of their own */
             scenario_events_loaded = tot_events_load();
+            tot_events_resume();
             result = 1;
           }
           else

@@ -659,6 +659,14 @@ static void run(size_t index, const Parties &p, bool delayed)
             if (0 < civ && lives(civ) && 0 <= advance && advance < ADV_COUNT && advance != ADV_FUTURE_TECH)
                 take_advance(civ, advance, collapse);
         }
+        else if (!strcmp(w, "ENABLETECHNOLOGY")) {              /* 0x567ba2: the state of the advance's whole group */
+            int civ = meant(civ_named(a.get("whom")), p), state = a.number("value", 0), c;
+            for (c = 1; c < 8; c++)
+                if ((c == civ || civ == EVERYBODY) && lives(c) && TOT_FREE <= state && state <= TOT_NOT_HAD) {
+                    tot_set_advance_state(c, a.number("technology", -1), state);
+                    plat_log("tot: events: the group of advance %d is now %d for civ %d\n", a.number("technology", -1), tot_advance_state(c, a.number("technology", -1)), c);
+                }
+        }
         else if (!strcmp(w, "TEXT"))
             show_text(a, p, r, mge);
         else if (!strcmp(w, "DONTPLAYWONDERS"))
@@ -924,7 +932,7 @@ void tot_events_city_destroyed(int city, int owner)
 
 /* ---- saved games ---- */
 
-static const char SAVE_MARK[4] = {'T', 'O', 'T', '1'};
+static const char SAVE_MARK[4] = {'T', 'O', 'T', '2'};         /* TOT1: without the states of the advances */
 
 static bool put(FILE *f, const void *p, size_t n) { return _fwrite((void *)p, n, 1, f) != 0; }
 static bool take(FILE *f, void *p, size_t n) { return _fread(p, n, 1, f) != 0; }
@@ -953,7 +961,92 @@ int tot_events_write(FILE *f)
     for (const Waiting &x : waiting)
         if (!put(f, &x, sizeof x))
             return 0;
-    return 1;
+    return put(f, tot_states, sizeof tot_states);
+}
+
+/* A file of ToT's own: EVNT, a count, and records of 276 bytes in the order
+   of EVENTS.TXT, each half of an @AND its own (ToTEngine's
+   docs/evidence/import-event-state.json; the marks of the halves are read
+   from the installed saves of Midgard).  Word 0 is the trigger's kind, bit
+   0x20000000 of word 1 a JustOnce that has happened, 0x20000000 and
+   0x80000000 of word 2 a first and a second half met this turn, 0x800 of
+   word 2 the record @INITFLAG makes, with the flags at 136 and the lasting
+   ones at 180.  Events that wait for their Delay are not in the file. */
+struct SavedRecord { u32 word[69]; };
+static std::vector<SavedRecord> kept;
+
+void tot_events_keep(const u8 *block, size_t size)
+{
+    u32 n;
+    kept.clear();
+    if (!block || size < 8 || memcmp(block, "EVNT", 4) != 0)
+        return;
+    memcpy(&n, block + 4, 4);
+    if ((size - 8) / sizeof(SavedRecord) < n) {
+        plat_log("tot: the file's events are cut short\n");
+        return;
+    }
+    kept.resize(n);
+    if (n)
+        memcpy(kept.data(), block + 8, n * sizeof(SavedRecord));
+}
+
+int tot_events_saved(void) { return tot.active && !kept.empty(); }
+
+/* The trigger's bit in word 0 (parser 0x4d3e44). */
+static u32 trigger_bit(const Str &word)
+{
+    static const char *const names[] = {"UNITKILLED", "CITYTAKEN", "TURN", "TURNINTERVAL", "NEGOTIATION", "SCENARIOLOADED", "RANDOMTURN",
+        "NOSCHISM", "RECEIVEDTECHNOLOGY", "CITYPRODUCTION", "ALPHACENTAURIARRIVAL", "CITYDESTROYED", "BRIBEUNIT", "CHECKFLAG"};
+    for (size_t i = 0; i < sizeof names / sizeof *names; i++)
+        if (is(word, names[i]))
+            return 1u << i;
+    return 0;
+}
+
+void tot_events_resume(void)
+{
+    std::vector<SavedRecord> records;
+    const SavedRecord *flags = NULL;
+    size_t at = 0;
+    bool fits = true;
+
+    if (kept.empty() || !loaded) {
+        kept.clear();
+        return;
+    }
+    for (const SavedRecord &r : kept) {
+        if (r.word[2] & 0x800 && !r.word[0])
+            flags = &r;
+        else
+            records.push_back(r);
+    }
+    for (const TotEvent &e : events)
+        for (int half = 0; half < e.halves; half++, at++)
+            fits = fits && at < records.size() && records[at].word[0] == trigger_bit(e.trigger[half].word);
+    if (!fits || at != records.size()) {
+        plat_log("tot: the file's own %d events are not those of EVENTS.TXT: they begin anew\n", (int)records.size());
+        kept.clear();
+        return;
+    }
+    at = 0;
+    for (TotEvent &e : events) {
+        for (int half = 0; half < e.halves; half++, at++) {
+            const u32 *w = records[at].word;
+            e.done |= (w[1] & 0x20000000) != 0;
+            e.active[half] = e.halves == 2 && (w[2] & (half ? 0x80000000 : 0x20000000)) != 0;
+            if (is(e.trigger[half].word, "NEGOTIATION")) {      /* as Negotiator has left them */
+                e.words[half][0] = (int)w[7];
+                e.words[half][1] = (int)w[8];
+            }
+        }
+    }
+    if (flags) {
+        memcpy(civ_flags, &flags->word[34], sizeof civ_flags);
+        lasting = flags->word[45];
+    }
+    kept.clear();
+    tell();
 }
 
 /* The events themselves come from the scenario's file again. */
@@ -961,13 +1054,14 @@ int tot_events_read(FILE *f)
 {
     char mark[4], dir[260];
     i32 n = 0, w = 0;
-    bool good;
+    bool good, states;
     __getcwd(dir, sizeof dir);
     __chdir((i8 *)&net_map_lock_slots_block.scenario_dir_path);
     good = tot_events_load();
     __chdir(dir);
-    if (!take(f, mark, 4) || memcmp(mark, SAVE_MARK, 4))
+    if (!take(f, mark, 4) || memcmp(mark, SAVE_MARK, 3) || (mark[3] != '1' && mark[3] != '2'))
         return good;                    /* saved before the lab had them */
+    states = mark[3] == '2';
     if (!good || !take(f, &n, 4) || !take(f, &w, 4) || n != (i32)events.size() || w < 0 || 10000 < w) {
         plat_log("tot: the saved game's events are not those of EVENTS.TXT\n");
         return 0;
@@ -988,6 +1082,11 @@ int tot_events_read(FILE *f)
             return 0;
         waiting.push_back(x);
     }
+    if (states && !take(f, tot_states, sizeof tot_states))
+        return 0;
+    for (auto &leader : tot_states)
+        for (u8 &s : leader)
+            s = TOT_NOT_HAD < s ? (u8)TOT_FREE : s;
     tell();
     return 1;
 }

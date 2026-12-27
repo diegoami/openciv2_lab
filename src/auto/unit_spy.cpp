@@ -356,6 +356,9 @@ static int spy_city_mission_steal_tech(iptr unit,iptr city,uptr civ,uptr civ2,ui
   rand_start = ret % 100;
   for (i = 0; i < 100; i++) {
     advance2 = (rand_start + i) % 100;
+    if (tot_advance_kept(civ,civ2,advance2)) {  /* (lab) */
+      continue;
+    }
     if ((((advances[advance2].preq[0] != -2) || (advances[advance2].preq[1] != -2)) &&
         (ret = civ_has_advance(civ,advance2), ret == 0)) &&
        (ret = civ_has_advance(civ2,advance2), ret != 0)) {

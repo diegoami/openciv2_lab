@@ -2,6 +2,7 @@
  * (tools/gen_c.py, now edited directly), in address order. */
 #include "auto_common.h"
 #include "hd_game.h"
+#include "tot.h"
 
 /* 00456f8b auto */
 int __cdecl diplo_patience_limit(int civ2,int civ)
@@ -704,6 +705,9 @@ static void diplo_exchange_survey(iptr civ2,iptr civ,int &offer2_value,int &offe
   diplo_eval.offer_tech_best = -1;
   diplo_eval.wanted_tech = -1;
   for (advance = 0; advance < ADV_COUNT; advance++) {
+    if (tot_advance_kept(civ,civ2,advance)) {  /* (lab) */
+      continue;
+    }
     if ((advances[advance].preq[0] != -2) || (advances[advance].preq[1] != -2)) {
       ret = civ_has_advance(civ2,advance);
       civ_has = civ_has_advance(civ,advance);
@@ -3387,6 +3391,9 @@ static bool diplo_meet_offer_ceasefire(iptr civ2,iptr civ,i32 x,i32 y,bool paid,
             status_redraw(1);
             conceded = true;
             for (advance = 0; advance < ADV_COUNT; advance++) {
+              if (tot_advance_kept(civ,civ2,advance)) {  /* (lab) */
+                continue;
+              }
               advance2 = civ_has_advance(civ,advance);
               if (((advance2 != ADV_ADVANCED_FLIGHT) && (advance2 = civ_has_advance(civ2,advance), advance2 == ADV_ADVANCED_FLIGHT)) &&
                  ((advances[advance].preq[0] != -2 || (advances[advance].preq[1] != -2)))) {
@@ -5550,6 +5557,9 @@ i32 __cdecl diplo_ai_swap_advances(uptr civ,uptr civ2)
       leader_far_ahead = true;
     }
     for (advance = 0; advance < ADV_COUNT; advance++) {
+      if (tot_advance_kept(civ,civ2,advance)) {  /* (lab) */
+        continue;
+      }
       if ((advances[advance].preq[0] != -2) || (advances[advance].preq[1] != -2)) {
         check = civ_has_advance(civ,advance);
         if ((check == 0) && (check = civ_has_advance(civ2,advance), check != 0)) {
@@ -6715,6 +6725,9 @@ void __cdecl diplo_ai_seek_war_ally(uptr civ2,uptr civ)
               advance = -1;
               best_value = -99;
               for (advance2 = 0; advance2 < ADV_COUNT; advance2++) {
+                if (tot_advance_kept(civ,civ2,advance2)) {  /* (lab) */
+                  continue;
+                }
                 if (((((advances[advance2].preq[0] != -2) || (advances[advance2].preq[1] != -2)) &&
                      (check = civ_has_advance(civ,advance2), check == 0)) &&
                     ((check = civ_has_advance(civ2,advance2), check != 0 ||

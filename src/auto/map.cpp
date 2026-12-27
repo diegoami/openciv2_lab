@@ -3094,13 +3094,13 @@ static void map_path_flood(int x,int y,int max_cost,bool uses_terrain_cost,bool 
             if ((pathfind.road_planning != 0) ||
                ((has_rail && ((improvements2 = tile_improvements(x2,y2), (improvements2 & TILE_RAILROAD) != 0 ||
                            (check = tile_city_owner(x2,y2), -1 < check)))))) {
-              new_cost += tot_costs.rail == 0 ? 1 : tot_costs.rail * 4;
+              new_cost += tot_path_step(tot_costs.rail,uses_terrain_cost ? terrain_types[terrain].move_cost : 1);
             }
             else if ((unit_types[pathfind.unit_type].flags & UTYPE_ALPINE) == 0) {
               if ((has_road) &&
                  ((improvements2 = tile_improvements(x2,y2), (improvements2 & TILE_ROAD) != 0 ||
                   (check = tile_city_owner(x2,y2), -1 < check)))) {
-                new_cost += tot_costs.road * 4;
+                new_cost += tot_path_step(tot_costs.road,uses_terrain_cost ? terrain_types[terrain].move_cost : 1);
               }
               else {
                 if (pathfind.roads_only != 0) continue;
@@ -3115,7 +3115,7 @@ static void map_path_flood(int x,int y,int max_cost,bool uses_terrain_cost,bool 
                     abs_dy = y4 - y2;
                   }
                   if (abs_dy == 1) {
-                    new_cost += tot_costs.river * 4;
+                    new_cost += tot_path_step(tot_costs.river,uses_terrain_cost ? terrain_types[terrain].move_cost : 1);
                     along_river = 1;  /* a diagonal step along a river */
                   }
                 }
@@ -3132,7 +3132,7 @@ static void map_path_flood(int x,int y,int max_cost,bool uses_terrain_cost,bool 
               }
             }
             else {
-              new_cost += tot_costs.alpine * 4;
+              new_cost += tot_path_step(tot_costs.alpine,uses_terrain_cost ? terrain_types[terrain].move_cost : 1);
             }
             if (((unit_types[pathfind.unit_type].flags & UTYPE_COAST_BOUND) != 0) &&
                (tile = (byte *)tile_at(x2,y2), (*tile & 0x40) != 0)) {
@@ -3245,13 +3245,13 @@ static void map_path_pick_dir(int x,int y,int rel_x,bool uses_terrain_cost,bool 
             if ((has_road) &&
                ((improvements2 = tile_improvements(x3,y3), (improvements2 & TILE_RAILROAD) != 0 ||
                 (y2 = tile_city_owner(x3,y3), -1 < y2)))) {
-              step_cost = tot_costs.rail == 0 ? 1 : tot_costs.rail * 4;
+              step_cost = tot_path_step(tot_costs.rail,uses_terrain_cost ? terrain_types[terrain].move_cost : 1);
             }
             else if ((unit_types[pathfind.unit_type].flags & UTYPE_ALPINE) == 0) {
               if ((start_on_land) &&
                  ((improvements2 = tile_improvements(x3,y3), (improvements2 & TILE_ROAD) != 0 ||
                   (y2 = tile_city_owner(x3,y3), -1 < y2)))) {
-                step_cost = tot_costs.road * 4;
+                step_cost = tot_path_step(tot_costs.road,uses_terrain_cost ? terrain_types[terrain].move_cost : 1);
               }
               else {
                 if (pathfind.roads_only != 0) continue;
@@ -3266,7 +3266,7 @@ static void map_path_pick_dir(int x,int y,int rel_x,bool uses_terrain_cost,bool 
                     abs_dy2 = y - y3;
                   }
                   if (abs_dy2 == 1) {
-                    step_cost = tot_costs.river * 4;
+                    step_cost = tot_path_step(tot_costs.river,uses_terrain_cost ? terrain_types[terrain].move_cost : 1);
                     along_river = 1;  /* a diagonal step along a river */
                   }
                 }
@@ -3282,7 +3282,7 @@ static void map_path_pick_dir(int x,int y,int rel_x,bool uses_terrain_cost,bool 
               }
             }
             else {
-              step_cost = tot_costs.alpine * 4;
+              step_cost = tot_path_step(tot_costs.alpine,uses_terrain_cost ? terrain_types[terrain].move_cost : 1);
             }
             if (((unit_types[pathfind.unit_type].flags & UTYPE_COAST_BOUND) != 0) &&
                (tile = (byte *)tile_at(x3,y3), (*tile & 0x40) != 0)) {

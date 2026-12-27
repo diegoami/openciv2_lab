@@ -140,7 +140,11 @@ region, wonder and scenario parameter, line by line.
 * Refused, with the reason in the log: Midgard and Warring States (units or cities on more than one map).
 * Left out of the comparison on purpose, on both sides: bit `0x10` of a unit's owner (ToT marks some leaders with it, MGE has
   no place for it) and the "cheated" flag, which MGE's loader clears in every scenario. Building 35 (Transporter) is dropped.
-  Events under way in a saved game (`EVNT`) are not read yet: the scenario's `Events.txt` is read from its start.
+* A saved game of ToT's own (`EVNT`): which events have happened, the halves of `@AND` met, the flags and Negotiator's clauses are
+  taken from the file, if its events are those of `Events.txt` in number and kind of trigger; else they begin anew, and the log says so.
+  Events that wait for their `Delay` are not in the file: in the 19 installed saves with events it ends with their texts. Of those, the
+  Bronze Age's and one of the Fall of Rome were opened and resumed; `Ha_Auto2.SAV` belongs to another version of Hannibal's `Events.txt`;
+  Midgard's and Fantasy's have several maps.
 
 ## Stage 3: it looks right
 
@@ -170,7 +174,11 @@ Not ToT's: one picture of each ground instead of three; window textures, the cap
 | Building 35, order 11 ("Transporter") | skipped, so that the later ones keep MGE's numbers | ToTEngine, `item-numbering` |
 | `@UNITS_ADVANCED` A, who may build | asked where MGE asks whether a civ can build a unit, and for upgrades | the file's own comment; ToTEngine |
 | `@TERRAIN`, last column "yes" | closed to all that do not fly (but field G `0x10`), also to path finding | the step: ToTEngine, native; path finding: our choice |
-| `RoadMultiplier` and the three others (ToTPP), in the form with two numbers; with one (Bronze Age, Constantine) not read | a move is 15 parts in the Fall of Rome; road, river and alpine steps cost 5, railroads 3 | 15 and 5: saved games; the rest from the rows' form |
+| `RoadMultiplier` and the three others (ToTPP): `Name, 1, N`, and with `MovementMultipliers` also `Name, N` for railroads and rivers | N steps to a move, 0: the ground's own cost; a move is the least number of parts all of them divide, 15 in the Fall of Rome | read in the installed ToTPP (`0x10018290`); 15 also in saved games |
+| `FortifyDefense`, `FortressDefense`, `CityWallsDefense`, `CoastalFortressDefense`, `SAMDefense`, `SDIDefense`, `AegisVS...` (ToTPP) | in halves of the defender's strength, MGE's 3, 4, 6, 4, 4, 4, 6 and 10 if not said. A 1 or 2 is less than it seems: `FortifyDefense, 1` halves the strength (Korea) | read in ToTPP (`0x10004dd9`), in the places of `0x53f78c` to `0x5419eb` it patches |
+| `TerrainDefenseForAir`, `...ForSea` 0 (ToTPP) | a plane, a ship defends as on open ground without a river | read in ToTPP (`0x10004f23`) |
+| `ImpassableAir` 1 (ToTPP) | closed ground is closed to planes too | read in ToTPP (`0x10005d53`) |
+| `@CIVILIZE2`, `@LEADERS2`, EnableTechnology | what a leader may do with a group of advances: 1 not studied or found in a hut; 2 nor traded, stolen or taken with a city (asked of both civs) | the two questions: ToTEngine, native. Where they are asked: the places in MGE that match the original's callers. A file's own states (168 bytes behind the civs, from version 0x32 on) go before `Rules.txt`: the original's loader, `0x4614e7`; in 9 files they are those of `Rules.txt`, in 9 others not |
 | An airbase is no city for roads | done | ToTEngine, native |
 | `NoStackKills` (ToTPP) | a beaten defender dies alone | the name, and ToTEngine's reading of the installed patch |
 | `CityPopulationLossAttack`, `...Capture` (ToTPP) | that many citizens, never the last one by the additional loss | **a guess** from the name |
@@ -179,7 +187,7 @@ Not ToT's: one picture of each ground instead of three; window textures, the cap
 | More than 62 unit types, up to ToT's 80 | below | ToTEngine: ToT reads 80 rows |
 | ToTPP's 12 to 16 grounds: `NumberOfTerrainTypes`, or 48 rows in `@TERRAIN`, `Terrain1` with sixteen rows, `@OVERLAYS` | `tot.grounds`; a table of 48 records in place of MGE's 33, which stays where it is; abbreviations `Bbb` to `Fff` for the five | ToTEngine, read in ToTPP (`row9-pictures.md`) |
 
-Not done: ToT's pollution rule (W05), fields B, C, E and F of `@UNITS_ADVANCED`, `@CIVILIZE2`, `@LEADERS2`, `UnitShieldColor`,
+Not done: ToT's pollution rule (W05), fields B, C, E and F of `@UNITS_ADVANCED`, `UnitShieldColor`,
 `PlayableTribes`, `@SOUNDS`, the seven further score rows of `@COSMIC`. Types with a fourth domain (Theodosian Walls) are
 treated as neither land, air nor sea.
 
@@ -208,16 +216,16 @@ games have. With the same first turn, the Fall of Rome ended on the same whole b
   TurnInterval, RandomTurn, ReceivedTechnology (`FutureTech`), CheckFlag, Negotiation (names and masks), NoSchism, ScenarioLoaded,
   BribeUnit, CityProduction, CityDestroyed; `@AND`, `@INITFLAG`, ANYBODY, ANYUNIT, ANYCITY, SOMEBODY, EVERYBODY.
 * **Actions:** all of MGE's, CreateUnit with `Count`, `Randomize` and `InCapital`, ChangeTerrain with `ExceptionMask`,
-  TakeTechnology (`Collapse`), Flag (`Continuous`), Negotiator, BestowImprovement, ModifyReputation, EndGame; `Delay`, `DelayPerFlag`,
+  TakeTechnology (`Collapse`), EnableTechnology, Flag (`Continuous`), Negotiator, BestowImprovement, ModifyReputation, EndGame; `Delay`, `DelayPerFlag`,
   `JustOnce`; `No Broadcast`.
 * **From Macro.txt only,** not looked up in the original: `DelayPerFlag`, CheckFlag's `technology`.
-* **Not done,** and said once in the log: AlphaCentauriArrival, EnableTechnology (MGE has no groups of advances), Transport,
+* **Not done,** and said once in the log: AlphaCentauriArrival, Transport,
   EndGameOverride, videos; `Map=` other than 0. EndGame shows the end windows whatever `endscreens` says.
-* A saved game keeps what has happened, flags, delays and clauses behind MGE's own part (`TOT1`); the events come from the scenario's
-  file again. A `.SAV` of ToT's own begins with all events unspent.
+* A saved game keeps what has happened, flags, delays, clauses and the states of the advances behind MGE's own part (`TOT2`; `TOT1`,
+  without the last, is still read); the events come from the scenario's file again.
 * The watcher is told a `No Broadcast` text once, not every turn.
 
-`tools/tot/check_events.py` plays a file of its own with eighteen checks of these words, all met. BribeUnit, CityProduction,
+`tools/tot/check_events.py` plays a file of its own with twenty-two checks of these words, all met. BribeUnit, CityProduction,
 CityDestroyed, Negotiator, MoveUnit and `InCapital` are not among them; Negotiator and `InCapital` stand in the Roman Civil Wars.
 
 ### More than 62 unit types

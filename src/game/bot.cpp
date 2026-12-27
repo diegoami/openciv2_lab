@@ -25,6 +25,7 @@
 #include <string>
 #include "game.h"
 #include "utf8.h"
+#include "tot.h"
 #include "../host/codepages.h"
 extern "C" {
 #include "../host/host.h"
@@ -1744,7 +1745,7 @@ static int act(const Message &m)
         ok = rates(m.num("tax", -1), m.num("science", -1));
     else if (!strcmp(what, "research")) {
         int a = m.num("advance", -1);
-        if (a < 0 || a >= ADV_COUNT || !civ_can_research_advance(bot_civ, a))
+        if (a < 0 || a >= ADV_COUNT || !civ_can_research_advance(bot_civ, a) || tot_advance_state(bot_civ, a) != TOT_FREE)
             ok = fail("that advance cannot be researched now");
         else if (civs[bot_civ].researching >= 0 && civs[bot_civ].research_progress > 0 &&
                  civs[bot_civ].researching != a)

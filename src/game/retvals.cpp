@@ -645,6 +645,7 @@ int __cdecl save_read_game(char *path)
     destroyed_civ_count_block.saved_layout_valid = 0;
   }
   status = 0;
+  tot_after_load();
   tot_dump_loaded();
   return status;
 }
@@ -1888,6 +1889,9 @@ uint __cdecl unit_enter_hut(int unit_id)
           tech_id = tech_id % 100;
           do {
             tmp = civ_can_research_advance(civ,tech_id);
+            if (tot_advance_state(civ,tech_id) != TOT_FREE) {  /* (lab) */
+              tmp = 0;
+            }
             if (tmp == 0) {
               rnd = (tech_id + 1) / 100;
               tech_id = (tech_id + 1) % 100;

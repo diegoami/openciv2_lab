@@ -43,18 +43,21 @@ int __cdecl unit_defense_strength(int unit,int recalc_tile,int unit2)
   tile = (byte *)tile_at(x,y);
   strength = ((uint)(*tile >> 7) + (int)(char)terrain_types[sprite_picker_sprite_block.unit_defense_terrain].defense) *
             (char)base_defense * 4;
+  if (tot_no_cover(unit_types[units[unit].type].domain)) {  /* (lab) ToTPP: as on open ground */
+    strength = 2 * (char)base_defense * 4;
+  }
   sprite_picker_sprite_block.combat_defense_bonus_halves = 2;
   if ((units[unit].orders == ORDER_FORTIFIED) && (unit_types[units[unit].type].domain == DOMAIN_LAND)) {
-    sprite_picker_sprite_block.combat_defense_bonus_halves = 3;
+    sprite_picker_sprite_block.combat_defense_bonus_halves = tot_defence.fortified;
   }
   tile_impr = tile_improvements(x,y);
   if (((byte)tile_impr & TILE_AIRBASE) == 0x40) {
     if (unit2 < 0) {
-      sprite_picker_sprite_block.combat_defense_bonus_halves = 4;
+      sprite_picker_sprite_block.combat_defense_bonus_halves = tot_defence.fortress;
     }
     else if ((unit_types[units[unit2].type].domain != DOMAIN_AIR) &&
             ((unit_types[units[unit2].type].flags & UTYPE_IGNORE_WALLS) == 0)) {
-      sprite_picker_sprite_block.combat_defense_bonus_halves = 4;
+      sprite_picker_sprite_block.combat_defense_bonus_halves = tot_defence.fortress;
     }
   }
   if (-1 < (int)sprite_picker_sprite_block.combat_defender_city) {
@@ -74,11 +77,11 @@ int __cdecl unit_defense_strength(int unit,int recalc_tile,int unit2)
       if (((x != 0) || (x = civ_has_wonder(units[unit].owner,WONDER_GREAT_WALL), x != 0)) &&
          (unit_types[units[unit].type].domain == DOMAIN_LAND)) {
         if (unit2 < 0) {
-          sprite_picker_sprite_block.combat_defense_bonus_halves = 6;
+          sprite_picker_sprite_block.combat_defense_bonus_halves = tot_defence.walls;
         }
         else if ((unit_types[units[unit2].type].domain == DOMAIN_LAND) &&
                 ((unit_types[units[unit2].type].flags & UTYPE_IGNORE_WALLS) == 0)) {
-          sprite_picker_sprite_block.combat_defense_bonus_halves = 6;
+          sprite_picker_sprite_block.combat_defense_bonus_halves = tot_defence.walls;
         }
       }
       if (unit_types[units[unit].type].domain != DOMAIN_LAND) {
@@ -330,7 +333,7 @@ static void unit_resolve_attack_city_defenses(iptr unit,iptr unit2,int execute,i
   if ((((0 < (int)sprite_picker_sprite_block.combat_defender_city) && (unit_types[units[unit].type].domain == DOMAIN_SEA)) &&
       (unit_types[units[unit2].type].domain != DOMAIN_SEA)) &&
      ((has_coastal = city_has_improvement(sprite_picker_sprite_block.combat_defender_city,IMP_COASTAL_FORTRESS), has_coastal != 0 &&
-      (defense2 = defense2 << 1, execute != 0)))) {
+      (defense2 = defense2 * tot_defence.coastal >> 1, execute != 0)))) {
     improvement = 0x1c;
     cities[sprite_picker_sprite_block.combat_defender_city].flags = cities[sprite_picker_sprite_block.combat_defender_city].flags | CITYF_COASTAL_FORT_USED;
   }
@@ -340,14 +343,14 @@ static void unit_resolve_attack_city_defenses(iptr unit,iptr unit2,int execute,i
       unit3 = city_has_improvement(sprite_picker_sprite_block.combat_defender_city,IMP_SDI_DEFENSE);
       if (((unit3 != 0) && ((unit_types[units[unit].type].flags & UTYPE_DESTROYED_AFTER_ATTACK) != 0)) &&
          ((char)unit_types[units[unit].type].attack < 'c')) {
-        defense2 = defense2 << 1;
+        defense2 = defense2 * tot_defence.sdi >> 1;
         sdi_bonus = 1;
         if (execute != 0) {
           improvement = 0x11;
         }
       }
       unit3 = city_has_improvement(sprite_picker_sprite_block.combat_defender_city,IMP_SAM_BATTERY);
-      if ((unit3 != 0) && (defense2 = defense2 << 1, execute != 0)) {
+      if ((unit3 != 0) && (defense2 = defense2 * tot_defence.sam >> 1, execute != 0)) {
         improvement = 0x1b;
       }
     }
@@ -1468,10 +1471,10 @@ i32 __cdecl unit_resolve_attack(int unit,int dir,int execute)
   if (((unit_types[units[unit2].type].flags & UTYPE_X2_VS_AIR) != 0) &&
      (unit_types[units[unit].type].domain == DOMAIN_AIR)) {
     if ((unit_types[units[unit].type].flags & UTYPE_DESTROYED_AFTER_ATTACK) == 0) {
-      defense2 = defense2 * 3;
+      defense2 = defense2 * tot_defence.aegis_air >> 1;
     }
     else {
-      defense2 = defense2 * 5;
+      defense2 = defense2 * tot_defence.aegis_missile >> 1;
     }
   }
   unit_resolve_attack_city_defenses(unit,unit2,execute,defense2,improvement,sdi_bonus,scramble_msg);

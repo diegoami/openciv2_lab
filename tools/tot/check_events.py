@@ -6,7 +6,7 @@
 GAME_DIR is a private, writable copy of the MGE installation, SCENARIO the Fall of Rome's file in it (FallRome/ROMFALL.scn).
 The scenario's folder is copied, its Events.txt replaced by the one below; nothing of the installation is changed.
 """
-import collections, os, re, shutil, subprocess, sys
+import collections, os, re, shutil, struct, subprocess, sys
 
 exe, game, scenario = os.path.abspath(sys.argv[1]), os.path.abspath(sys.argv[2]), sys.argv[3].replace('\\', '/')
 data = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'data', 'native')
@@ -16,7 +16,7 @@ shutil.copytree(os.path.join(game, os.path.dirname(scenario)), folder)
 os.remove(next(os.path.join(folder, n) for n in os.listdir(folder) if n.lower() == 'events.txt'))
 
 
-def play(events):
+def play(events, name=name):
     open(os.path.join(folder, 'Events.txt'), 'w').write('@BEGINEVENTS\n@INITFLAG\n' + events + '@ENDEVENTS\n')
     out = {k: os.path.join(folder, k) for k in ('start', 'end', 'log')}
     env = dict(os.environ, CIV2_WATCH='exit', CIV2_FAST='1', CIV2_SEED='7', CIV2_START='load:EVTEST\\' + name, SDL_VIDEODRIVER='dummy',
@@ -82,6 +82,28 @@ new = {(int(n) % (width // 2) * 2 + (int(n) // (width // 2) & 1), int(n) // (wid
        for n, t in re.findall(r'^tile (\d+) (\d+)', end_board, re.M)}
 ten = lambda board: sum(' 10 ' in ' %s ' % b for o, b in re.findall(r'^city .* owner (\d+) .* built ([\d ]*) making', board, re.M) if o == '1')
 stood = len(re.findall(r'^unit \d+ x %d y %d .* type 61 owner 1 .* there 1' % spot, end_board, re.M))
+# groups of advances: the West Romans get what they study, and may begin another (0) or not (2)
+targets = lambda board: [int(t) for t in re.findall(r'^civ [1-7] .*? target (-?\d+)', board, re.M)]
+later = (event('TURN|turn=2', 'GIVETECHNOLOGY|receiver=West Romans|technology=%d' % targets(start)[0]) +
+         event('TURN|turn=6', 'ENDGAME|endscreens=no'))
+_, shut, _ = play(event('TURN|turn=1', 'ENABLETECHNOLOGY|whom=Everybody|technology=0|value=2') + later)
+_, free, _ = play(event('TURN|turn=1', 'ENABLETECHNOLOGY|whom=Everybody|technology=0|value=0') + later)
+
+# a file that carries its events, as ToT's own saved games do (where a scenario ends with a zero): the second has happened, the third waits for its other half
+# with its first met, flag 5 of the West Romans is set and stays
+record = lambda trigger, action=0, mark=0, flags=(), lasting=0: struct.pack('<69I', trigger, action, mark, *[0] * 31, *(flags or [0] * 8), *[0] * 3,
+                                                                          lasting, *[0] * 23)
+mine = (event('TURN|turn=1', say('first')) + event('TURN|turn=1', 'JUSTONCE', say('second')) +
+        event('RECEIVEDTECHNOLOGY|Continuous|receiver=West Romans|technology=99|@AND|TURN|turn=1', say('third')) +
+        event('CHECKFLAG|who=West Romans|flag=5|state=on', say('flag')) + event('TURN|turn=2', 'ENDGAME|endscreens=no'))
+block = [record(0, mark=0x800, flags=[0, 32, 0, 0, 0, 0, 0, 0], lasting=32), record(4), record(4, 0x20000000), record(256, mark=0x30000000),
+         record(4, mark=0x40000000), record(0x2000), record(4)]
+plain = open(os.path.join(folder, name), 'rb').read()
+for kept, records in (('KEPT.SCN', block), ('OTHER.SCN', block[:-1])):
+    open(os.path.join(folder, kept), 'wb').write(plain[:-4] + b'EVNT' + struct.pack('<I', len(records)) + b''.join(records))
+_, _, resumed = play(mine, 'KEPT.SCN')
+_, _, anew = play(mine, 'OTHER.SCN')
+
 checks = [
     ('Turn, JustOnce', seen('one') == [1]),
     ('a flag lasts to the next check', seen('passing') == [1]),
@@ -101,11 +123,16 @@ checks = [
      civ(end_board, 4, 'reputation') + civ(end_board, 3, 'reputation') >= 3),
     ('CreateUnit, Count, the second place', stood == 3),
     ('ChangeTerrain, ExceptionMask', all(new[p] == (tiles[p] if tiles[p] == 1 else 9) for p in around)),
+    ('EnableTechnology 2: no new research', targets(shut)[0] == -1),
+    ('EnableTechnology 0: research goes on', targets(free)[0] not in (-1, targets(start)[0])),
+    ('events of the file: happened, half met, a flag', [k for k in ('first', 'second', 'third', 'flag') if k in resumed] == ['first', 'third', 'flag']),
+    ('other events than EVENTS.TXT: anew', [k for k in ('first', 'second', 'third', 'flag') if k in anew] == ['first', 'second']),
     ('EndGame', 'turn 6 ' in end_board.split('\n')[0]),
 ]
 for what, good in checks:
     print('ok  ' if good else 'FAIL', what)
 if not all(good for _, good in checks):
     print({k: v for k, v in texts.items()}, 'stood', stood, 'spot', spot, 'desert', [(tiles[p], new[p]) for p in around])
+    print(targets(start), targets(shut), targets(free), dict(resumed), dict(anew))
     sys.exit(1)
 shutil.rmtree(folder)

@@ -197,22 +197,22 @@ static uint unit_move_dir_step_cost(iptr unit,int x3,int y3,iptr x2,int y2,uptr 
           if ((((*dst_tile & *src_tile & 0x80) != 0) &&
               (city3 = map_dx_wrapped(x3,x2), city3 == 1)) &&
              (abs_dy = (y3 == y2 || y3 - y2 < 0) ? ~(y3 - y2) + 1 : y3 - y2, abs_dy == 1)) {
-            step_cost = tot_costs.river;
+            step_cost = tot_step(tot_costs.river,terrain_types[terrain2].move_cost);
           }
           else {
             step_cost = (int)(char)terrain_types[terrain2].move_cost * (uint)cosmic.road_move_mult;
           }
         }
         else {
-          step_cost = tot_costs.road;
+          step_cost = tot_step(tot_costs.road,terrain_types[terrain2].move_cost);
         }
       }
       else {
-        step_cost = tot_costs.alpine;
+        step_cost = tot_step(tot_costs.alpine,terrain_types[terrain2].move_cost);
       }
     }
     else {
-      step_cost = tot_costs.rail;
+      step_cost = tot_step(tot_costs.rail,terrain_types[terrain2].move_cost);
     }
   }
   else {

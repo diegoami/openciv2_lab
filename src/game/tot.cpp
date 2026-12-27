@@ -33,9 +33,12 @@
 #include <vector>
 #include "game.h"
 #include "tot.h"
+#include "tot_events.h"
 
 TotState tot = {0, 0, {0}, {0}, 0, 0, 1, 1, 1, TERRAIN_COUNT, {0}, {0}, {0}};
 static int file_maps = 1;
+static u8 file_states[21][8];           /* the leaders' states of the groups of advances in that file */
+static int file_had_states;
 static int from_tot_file;               /* the file just opened is ToT's: for the next tot_select */
 
 typedef std::vector<u8> Bytes;
@@ -58,7 +61,10 @@ struct TotFile {
     const Bytes &d;
     const char *why;
     int maps;
-    explicit TotFile(const Bytes &data) : d(data), why(0), maps(1) {}
+    u8 states[21][8];       /* of the groups of advances, for each leader */
+    bool has_states;
+    size_t events_at;       /* where EVNT stands, if it does */
+    explicit TotFile(const Bytes &data) : d(data), why(0), maps(1), states(), has_states(false), events_at(0) {}
     bool has(size_t at, size_t n)
     {
         if (at <= d.size() && n <= d.size() - at)
@@ -209,6 +215,13 @@ static bool convert(TotFile &f, uint version, Bytes &out)
         memcpy(file_lost[i], d + TOT_CIVS + TOT_CIV * i + 224 + 80 + 62, 18);
     }
 
+    /* the leaders' states of the groups of advances, which go before those of RULES.TXT (0x4614e7) */
+    if (version != 0x31) {
+        if (!f.has(TOT_TRANSPORTERS, sizeof f.states))
+            return false;
+        memcpy(f.states, d + TOT_TRANSPORTERS, sizeof f.states);
+        f.has_states = true;
+    }
     at = TOT_TRANSPORTERS + (version == 0x31 ? 0 : 168);
     if (f.dword(at) > 0x1000) {
         f.why = "its transporters cannot be read";
@@ -283,6 +296,7 @@ static bool convert(TotFile &f, uint version, Bytes &out)
     for (i = 0; i < humans; i++, at += TOT_LEADER)
         put(out, d + at, MGE_LEADER);
     put(out, d + at, 0x4b0 + 0x6a + 80 + (scenario_file ? 100 : 0) + 0x152);
+    f.events_at = at + 0x4b0 + 0x6a + 80 + (scenario_file ? 100 : 0) + 340;
     return true;
 }
 
@@ -308,7 +322,11 @@ FILE *tot_open_save(FILE *file, uint *version)
         return 0;
     _fclose(file);
     from_tot_file = 1;
+    from_tot_file = 1;
     file_maps = f.maps;
+    memcpy(file_states, f.states, sizeof file_states);
+    file_had_states = f.has_states;
+    tot_events_keep(f.events_at < data.size() ? &data[f.events_at] : NULL, f.events_at < data.size() ? data.size() - f.events_at : 0);
     plat_log("tot: a file of version %x: %d units, %d cities, %d maps\n", *version & 0xffff, f.word(TOT_MENU + 0x2e), f.word(TOT_MENU + 0x30), f.maps);
     _fseek(out, 12, 0);
     *version = MGE_VERSION;
@@ -508,6 +526,8 @@ void tot_select(void)
             memcpy(sixteen[i].abbrev, terrain_records[i].abbrev, sizeof sixteen[i].abbrev);
         terrain_types = sixteen;
     }
+    if (!from_tot_file)
+        tot_events_keep(NULL, 0);
     from_tot_file = 0;
 }
 
@@ -517,6 +537,21 @@ static u32 fnv(const void *p, size_t n)
     for (size_t i = 0; i < n; i++)
         h = (h ^ ((const u8 *)p)[i]) * 16777619u;
     return h;
+}
+
+void tot_after_load(void)
+{
+    int leader, i, differ = 0;
+    for (leader = 0; tot.active && file_had_states && leader < 21; leader++) {
+        for (i = 0; i < 8; i++) {
+            u8 state = file_states[leader][i] <= TOT_NOT_HAD ? file_states[leader][i] : (u8)TOT_FREE;
+            differ += state != tot_states[leader][i];
+            tot_states[leader][i] = state;
+        }
+    }
+    if (differ)
+        plat_log("tot: %d states of advances are the file's, not those of RULES.TXT\n", differ);
+    file_had_states = 0;
 }
 
 void tot_dump_loaded(void) { tot_dump(getenv("CIV2_TOT_DUMP")); }

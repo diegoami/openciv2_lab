@@ -20,15 +20,47 @@ struct TotState {
     int maps;               /* of the file; the first is played, and nobody is on the others */
     int grounds;            /* the kinds of ground: 11, or ToTPP's 16, each with three rows of @TERRAIN */
     int civ_primary[8], civ_mid[8], civ_secondary[8];   /* the civs' colours in ToT's CITIES.BMP */
+    int closed_to_air;      /* ToTPP's ImpassableAir: nobody flies over closed terrain */
 };
 extern TotState tot;
 
 /* What a step costs, in the parts of a move (cosmic.road_move_mult of them);
    MGE's unless a ToT game's rules say other. */
 struct TotCosts {
-    int road, rail, river, alpine;
+    int road, rail, river, alpine;      /* 0: nothing; TOT_OWN_COST: what the ground costs */
 };
 extern TotCosts tot_costs;
+enum { TOT_OWN_COST = -1 };
+static inline int tot_step(int cost, i8 ground) { return cost == TOT_OWN_COST ? ground * cosmic.road_move_mult : cost; }
+/* The same where paths are sought, in quarters; no step is free there. */
+static inline int tot_path_step(int cost, i8 ground) { return cost == 0 ? 1 : tot_step(cost, ground) * 4; }
+
+/* What helps a defender, in halves of its strength: MGE's numbers, unless
+   ToTPP's rows of a ToT game's rules say other. */
+struct TotDefence {
+    int fortified, fortress, walls, coastal, aegis_air, aegis_missile, sam, sdi;
+    int air_no_cover, sea_no_cover;     /* terrain and rivers do not help planes, ships */
+};
+extern TotDefence tot_defence;
+static inline int tot_no_cover(int domain)
+{
+    return (domain == DOMAIN_AIR && tot_defence.air_no_cover) || (domain == DOMAIN_SEA && tot_defence.sea_no_cover);
+}
+
+/* The groups of advances (@CIVILIZE2) and what each leader may do with them
+   (@LEADERS2, EnableTechnology); in MGE's games every advance is free. */
+enum { TOT_FREE, TOT_NOT_STUDIED, TOT_NOT_HAD };        /* 1: neither studied nor found in a hut; 2: not to be had */
+int tot_advance_state(int civ, int advance);
+void tot_set_advance_state(int civ, int advance, int state);
+/* Whether two civs cannot pass an advance on: ToT asks of both (0x4a2111). */
+static inline int tot_advance_kept(int civ, int civ2, int advance)
+{
+    return tot_advance_state(civ, advance) == TOT_NOT_HAD || tot_advance_state(civ2, advance) == TOT_NOT_HAD;
+}
+/* The states, a byte for each of 8 groups of 48 leaders, for saved games. */
+extern u8 tot_states[48][8];
+/* At the end of loading a game: the states a file of ToT's has. */
+void tot_after_load(void);
 
 /* A file whose version word (just read) is ToT's: the same game as a file of
    MGE's version 0x2c, standing behind its version word; *version is set to

@@ -51,12 +51,11 @@ def left_out(folder):
         row = [x.strip() for x in line.split(',')]
         if not re.match(r'[A-Za-z]\w*$', row[0]) or len(row) < 2:
             continue
-        # (the four movement rows are read in the form "Name, 1, 3" only)
-        if row[0] in ('RoadMultiplier', 'RailroadMultiplier', 'RiverMultiplier', 'AlpineMultiplier'):
-            if len(row) < 3 or not row[2][:1].isdigit():
-                names.append(row[0])
-        elif row[0] not in ('NoStackKills', 'CityPopulationLossAttack', 'CityPopulationLossCapture', 'EventHeapSize', 'NumberOfUnitTypes',
-                            'NumberOfTerrainTypes', 'UnitShieldColor', 'MountainHeight', 'PlayableTribes'):  # (the last three: looks, and menus)
+        if row[0] not in ('MovementMultipliers', 'RoadMultiplier', 'RailroadMultiplier', 'RiverMultiplier', 'AlpineMultiplier',
+                          'FortifyDefense', 'FortressDefense', 'CityWallsDefense', 'CoastalFortressDefense', 'SAMDefense', 'SDIDefense',
+                          'AegisVSAirDefense', 'AegisVSMissileDefense', 'TerrainDefenseForAir', 'TerrainDefenseForSea', 'ImpassableAir',
+                          'NoStackKills', 'CityPopulationLossAttack', 'CityPopulationLossCapture', 'EventHeapSize', 'NumberOfUnitTypes',
+                          'NumberOfTerrainTypes', 'UnitShieldColor', 'MountainHeight', 'PlayableTribes'):  # (the last three: looks, and menus)
             names.append(row[0])
     return names
 

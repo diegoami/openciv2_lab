@@ -32,6 +32,13 @@ void tot_events_city_destroyed(int city, int owner);
 int tot_events_write(FILE *file);
 int tot_events_read(FILE *file);
 
+/* The EVNT block of a file of ToT's own, found as the file is opened (NULL:
+   it has none); whether there is one; and, once EVENTS.TXT is read, what has
+   happened by it. */
+void tot_events_keep(const u8 *block, size_t size);
+int tot_events_saved(void);
+void tot_events_resume(void);
+
 /* CHANGETERRAIN's grounds that stay as they are, a bit each (0: none). */
 extern int tot_terrain_exceptions;
 
