@@ -4,6 +4,7 @@
 #include "hd_game.h"
 #include "lang.h"
 #include "rules.h"
+#include "tot.h"
 
 /* 0040bd10 auto */
 i32 __cdecl civ_max_tax_rate(int civ)
@@ -1683,6 +1684,7 @@ void __cdecl rules_load(i32 load_civ_data)
   int exists;
   i8 rules_path[260];
   
+  tot_select();  /* (lab) a Test of Time game or not */
   labels_reload();
   gfx_load_game_sprites();
   __chdir(((i8 *)&net_map_lock_slots_block.scenario_dir_path));

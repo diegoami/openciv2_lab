@@ -58,6 +58,8 @@ public:
     /* closes it now: 0, or EOF if what was still buffered could not be written */
     SCOPED_INLINE int close() { int rc = f_ != (FILE *)0x0 ? _fclose(f_) : 0; f_ = (FILE *)0x0; return rc; }
     SCOPED_INLINE explicit operator iptr() const { return (iptr)f_; }   /* (iptr)file */
+    /* (lab) another file in its place; the one before is closed already */
+    SCOPED_INLINE void replace(FILE *f) { f_ = f; }
     ScopedFile(const ScopedFile &) = delete;
     ScopedFile &operator=(const ScopedFile &) = delete;
 private:

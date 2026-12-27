@@ -12,7 +12,7 @@ in this repository, and the original program was not run for anything below.
   wrong place: ToT has its 640 bytes of transport settings at byte 12.
 * Installed one-map scenarios and what they need of MGE's tables:
 
-| Scenario | Map (limit 10,000 squares here) | Units (2,048) | Cities (256) | Highest unit type (61) | Highest region (63) |
+| Scenario | Map (limit 32,767 squares) | Units (2,048) | Cities (256) | Highest unit type (61) | Highest region (63) |
 | --- | --- | --- | --- | --- | --- |
 | Fall of Rome | 9,000 | 710 | 146 | 61 | 47 |
 | Bronze Age 1200 BC | 9,976 | 453 | 131 | 59 | 45 |
@@ -20,7 +20,7 @@ in this repository, and the original program was not run for anything below.
 | Constantine | 7,500 | 680 | 86 | 60 | 47 |
 | Roman Civil Wars | 9,100 | 618 | 159 | **62** | 24 |
 | Midgard (4 maps) | 9,943 a map | 75 | 8 | **79** | **255** |
-| Warring States (2 maps, `0x33`) | **28,000** | 1,441 | 120 | **188** | **83** |
+| Warring States (2 maps, `0x33`) | 28,000 | 1,441 | 120 | **188** | **83** |
 
 * The events of the Fall of Rome (64) use only triggers and actions that MGE's machine has.
 * The road multiplier is a rule of MGE already (`cosmic.road_move_mult`, 70 places in 17 files). ToTPP's four separate
@@ -59,3 +59,17 @@ There is no Docker and no recording of the original here, so three things are ru
   `actions` and `conquest` end in a crash in both: they name units and cities of a save that is not installed here.
 * Not run: `native-suite` (needs the original's recordings), the browser tests, and the fixed prefix of `LAB.md` (its save is
   in another repository).
+
+## Stage 2: the file opens
+
+`tot_open_save` (`src/game/tot.cpp`) converts `0x31`, `0x32` and `0x33` files with one map. `tools/tot/compare_load.py` loads a
+file in the real game and compares what stands in its memory with ToTEngine's own reader: every unit, city, civ, square,
+region, wonder and scenario parameter, line by line.
+
+* Same: `ROMFALL.scn` (710 units, 146 cities, 9,000 squares, 9,933 lines), its seven variants, eight saves played on from it,
+  `ae-1200b.scn` and its autosave, `Const.scn`, `Original/*.SAV`.
+* Refused, with the reason in the log: Roman Civil Wars and Midgard (a type above the 62nd), Warring States (two maps).
+* Hannibal does not open yet: 61 squares of its map have a twelfth kind of terrain.
+* Left out of the comparison on purpose, on both sides: bit `0x10` of a unit's owner (ToT marks some leaders with it, MGE has
+  no place for it) and the "cheated" flag, which MGE's loader clears in every scenario. Building 35 (Transporter) is dropped.
+  Events under way in a saved game (`EVNT`) are not read yet: the scenario's `Events.txt` is read from its start.

@@ -4,6 +4,7 @@
  */
 #include "game.h"
 #include "lang.h"
+#include "tot.h"
 #include "../platform/hd.h"
 
 /* 0x00452315 */
@@ -414,6 +415,7 @@ int __cdecl save_read_game(char *path)
   int skip_destroyed;
   char *slash_ptr;
   i8 game_txt_path2[260];
+  FILE *converted;
   
   status = 1;
   skip_destroyed = 0;
@@ -439,6 +441,12 @@ int __cdecl save_read_game(char *path)
   }
   count_read = _fread(&version,2,1,_File);
   if (count_read == 0) return status;
+  /* (lab) a Test of Time file, read as the same game in this version's form
+     (docs/TOT.md) */
+  if (tot_version(version & 0xffff) != 0) {
+    converted = tot_open_save(_File,&version);
+    if (converted != (FILE *)0x0) _File.replace(converted);
+  }
   if (0x2c < (version & 0xffff)) {
     status = 4;
     return status;
@@ -633,6 +641,7 @@ int __cdecl save_read_game(char *path)
     destroyed_civ_count_block.saved_layout_valid = 0;
   }
   status = 0;
+  tot_dump_loaded();
   return status;
 }
 
