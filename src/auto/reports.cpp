@@ -563,7 +563,7 @@ void __cdecl defense_minister_draw(void)
   int row_y;
   uint row_index;
   iptr unit_type;
-  char type_listed[64];
+  char type_listed[TOT_UNIT_TYPES + 1];  /* (lab) 64 in MGE */
   int text_y2;
   int type_count;
   int col_x;

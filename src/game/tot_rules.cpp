@@ -62,6 +62,14 @@ static int field_is(const char *line, int comma, const char *want)
     return !strncasecmp(line, want, strlen(want));
 }
 
+void tot_rules_error(uint error, int module, const char *line, i32 a, i32 b)
+{
+    if (tot.active)
+        plat_log("tot: rules: an abbreviation is not known: %s\n", line ? line : "");
+    else
+        error_report(error, module, line, a, b);
+}
+
 void tot_load_rules(void)
 {
     enum { OTHER, COSMIC2, ADVANCED, TERRAIN } section = OTHER;

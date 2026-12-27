@@ -28,7 +28,7 @@ struct Picture {
 static int le16(const Bytes &d, size_t at) { return at + 2 <= d.size() ? d[at] | d[at + 1] << 8 : 0; }
 static int le32(const Bytes &d, size_t at) { return le16(d, at) | le16(d, at + 2) << 16; }
 
-/* An uncompressed BMP of 8, 24 or 32 bits in the folder the game is in. */
+/* An uncompressed BMP of 8, 16 (five a colour), 24 or 32 bits in the folder the game is in. */
 static bool read_bmp(const char *name, Picture &p)
 {
     Bytes d;
@@ -49,7 +49,7 @@ static bool read_bmp(const char *name, Picture &p)
         p.h = -p.h;
     stride = ((size_t)p.w * bits + 31) / 32 * 4;
     if (le16(d, 0) != 0x4d42 || p.w <= 0 || p.h <= 0 || p.w > 4096 || p.h > 4096 || le32(d, 30) != 0 ||
-        (bits != 8 && bits != 24 && bits != 32) || (size_t)le32(d, 10) > d.size() || d.size() - le32(d, 10) < stride * p.h) {
+        (bits != 8 && bits != 16 && bits != 24 && bits != 32) || (size_t)le32(d, 10) > d.size() || d.size() - le32(d, 10) < stride * p.h) {
         plat_log("tot: %s cannot be read as a picture\n", name);
         return false;
     }
@@ -59,6 +59,11 @@ static bool read_bmp(const char *name, Picture &p)
             at = le32(d, 10) + stride * (down ? y : p.h - 1 - y) + x * (bits / 8);
             if (bits == 8)
                 at = 14 + le32(d, 14) + 4 * d[at];
+            if (bits == 16) {
+                int c = le16(d, at);
+                p.pixels[y * p.w + x] = (u32)((c >> 10 & 31) * 255 / 31) << 16 | ((c >> 5 & 31) * 255 / 31) << 8 | (c & 31) * 255 / 31;
+                continue;
+            }
             p.pixels[y * p.w + x] = at + 3 <= d.size() ? d[at] | d[at + 1] << 8 | d[at + 2] << 16 : 0;
         }
     }

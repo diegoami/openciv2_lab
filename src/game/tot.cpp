@@ -34,7 +34,8 @@
 #include "game.h"
 #include "tot.h"
 
-TotState tot = {0, 0, {0}, {0}, 0, 0, 1, 1, TERRAIN_COUNT, {0}, {0}, {0}};
+TotState tot = {0, 0, {0}, {0}, 0, 0, 1, 1, 1, TERRAIN_COUNT, {0}, {0}, {0}};
+static int file_maps = 1;
 static int from_tot_file;               /* the file just opened is ToT's: for the next tot_select */
 
 typedef std::vector<u8> Bytes;
@@ -56,7 +57,8 @@ static_assert(sizeof(Unit) == 32 && sizeof(City) == 88 && sizeof(Leader) == MGE_
 struct TotFile {
     const Bytes &d;
     const char *why;
-    explicit TotFile(const Bytes &data) : d(data), why(0) {}
+    int maps;
+    explicit TotFile(const Bytes &data) : d(data), why(0), maps(1) {}
     bool has(size_t at, size_t n)
     {
         if (at <= d.size() && n <= d.size() - at)
@@ -121,6 +123,10 @@ static void put_civ(Bytes &out, const u8 *civ)
 static bool put_unit(TotFile &f, Bytes &out, const u8 *unit)
 {
     size_t start = out.size();
+    if ((unit[4] | unit[5]) && (unit[30] | unit[31] | unit[32] | unit[33])) {
+        f.why = "it has units on more than one map";
+        return false;
+    }
     if (unit[8] >= TOT_UNIT_TYPES && (unit[30] | unit[31] | unit[32] | unit[33])) {
         f.why = "it has units of more than 127 types";
         return false;
@@ -140,6 +146,10 @@ static bool put_city(TotFile &f, Bytes &out, const u8 *city)
     size_t start = out.size();
     u8 *built;
     int i;
+    if ((city[4] | city[5]) && (city[86] | city[87] | city[88] | city[89])) {
+        f.why = "it has cities on more than one map";
+        return false;
+    }
     put(out, city, 4);
     put(out, city + 6, 80);
     put(out, city + 86, 4);
@@ -159,6 +169,25 @@ static bool put_city(TotFile &f, Bytes &out, const u8 *city)
 
 /* The whole file.  A map has 13 bytes a square and in ToTPP's 0x33 one more,
    which its older releases leave out of the last map. */
+/* Whether cities stand at a place of the file: every name can be read, and one at least is there. */
+static bool cities_there(TotFile &f, size_t at, int count)
+{
+    int named = 0;
+    for (int i = 0; i < count; i++, at += TOT_CITY) {
+        const u8 *name = &f.d[at + 34];
+        int n = 0;
+        while (n < 16 && name[n])
+            if (name[n] < ' ' || (127 <= name[n] && name[n] < 0xa0))
+                return false;
+            else
+                n++;
+        if (n == 1 || n == 16)
+            return false;
+        named += n != 0;
+    }
+    return named || !count;
+}
+
 static bool convert(TotFile &f, uint version, Bytes &out)
 {
     const u8 *d = f.d.data();
@@ -198,31 +227,29 @@ static bool convert(TotFile &f, uint version, Bytes &out)
         f.why = "its map cannot be read";
         return false;
     }
-    if (maps > 1) {
-        f.why = "it has more than one map";
-        return false;
-    }
+    f.maps = maps;
     units_count = f.word(TOT_MENU + 0x2e);
     cities_count = f.word(TOT_MENU + 0x30);
+    if (2048 < units_count || 256 < cities_count) {
+        f.why = "it has more than 2048 units or 256 cities";
+        return false;
+    }
     if (units_count < 0 || cities_count < 0) {
         f.why = "its counts cannot be read";
         return false;
     }
     put(out, d + at, 14);
     map_at = at + 16;
-    extra = 0;
-    tables = 0;
-    for (;;) {
-        tables = map_at + (13 + extra) * area + 2 + coarse;
+    /* ToTPP's additional byte a square, in older releases not for the last map: the cities say which it is */
+    for (extra = version == 0x33 ? maps : 0;; extra--) {
+        tables = map_at + (13 * maps + extra) * area + 2 * maps + coarse;
         end = tables + TOT_REGIONS * TOT_REGION + (size_t)units_count * TOT_UNIT + (size_t)cities_count * TOT_CITY;
-        if (!f.has(map_at, end - map_at))
+        if (end <= f.d.size() && (version != 0x33 || cities_there(f, end - (size_t)cities_count * TOT_CITY, cities_count)))
+            break;
+        if (version != 0x33 || extra < maps) {
+            f.why = "its map, units and cities cannot be told apart";
             return false;
-        if (version != 0x33 || extra)
-            break;
-        /* (a city's name begins with a letter where the frame is right) */
-        if (!cities_count || d[end - TOT_CITY + 34] >= ' ')
-            break;
-        extra = 1;
+        }
     }
     for (i = 0; i < (int)area; i++) {
         if (d[map_at + 7 * area + 6 * i + 3] > 63) {
@@ -281,6 +308,8 @@ FILE *tot_open_save(FILE *file, uint *version)
         return 0;
     _fclose(file);
     from_tot_file = 1;
+    file_maps = f.maps;
+    plat_log("tot: a file of version %x: %d units, %d cities, %d maps\n", *version & 0xffff, f.word(TOT_MENU + 0x2e), f.word(TOT_MENU + 0x30), f.maps);
     _fseek(out, 12, 0);
     *version = MGE_VERSION;
     return out;
@@ -346,9 +375,16 @@ static bool records_valid(void)
         }
     }
     for (i = 0; i < game.num_cities; i++) {
-        const City *c = cities + i;
+        City *c = cities + i;
         if (c->id == 0)
             continue;
+        /* (a file of the League has the commodity 16, of 0 to 15) */
+        for (k = 0; k < 3; k++) {
+            if (0xf < (i8)c->supplies[k] || (i8)c->supplies[k] < -0xf)
+                c->supplies[k] = 0xf;
+            if (0xf < (i8)c->demands[k] || (i8)c->demands[k] < -0xf)
+                c->demands[k] = 0xf;
+        }
         bool good = (uint)(int)c->owner <= 7 && c->trade_routes <= 3 && -0x42 <= c->building && c->building < unit_type_count &&
                     memchr(c->name, 0, sizeof c->name);
         for (k = 0; good && k < 3; k++)
@@ -407,6 +443,23 @@ static int section_rows(const char *section)
     return rows;
 }
 
+/* The number behind a name in the scenario's RULES.TXT (ToTPP's rows of @COSMIC2); 0: none. */
+static int named_number(const char *name)
+{
+    char dir[260], line[256];
+    int n = 0;
+    __getcwd(dir, sizeof dir);
+    __chdir((i8 *)&net_map_lock_slots_block.scenario_dir_path);
+    FILE *f = _fopen("RULES.TXT", "rt");
+    while (f && !n && _fgets(line, sizeof line, f))
+        if (!strncasecmp(line, name, strlen(name)) && strchr(line, ','))
+            n = atoi(strchr(line, ',') + 1);
+    if (f)
+        _fclose(f);
+    __chdir(dir);
+    return n;
+}
+
 int tot_ground_abbrev(const char *abbrev)
 {
     static const char *const names[] = {"Bbb", "Ccc", "Ddd", "Eee", "Fff"};
@@ -432,9 +485,11 @@ void tot_select(void)
     if (active != tot.active)
         plat_log("tot: %s\n", active ? "a Test of Time game" : "off");
     tot.active = active;
-    /* 80 types in ToT; ToTPP's NumberOfUnitTypes for more is not read (docs/TOT.md) */
-    int types = active ? section_rows("@UNITS") : 0;
-    unit_type_count = types <= 62 ? 62 : types < 80 ? types : 80;
+    /* 80 types in ToT; as many as NumberOfUnitTypes says in ToTPP */
+    int types = active ? section_rows("@UNITS") : 0, most = active ? named_number("NumberOfUnitTypes") : 0;
+    most = most < 80 ? 80 : TOT_UNIT_TYPES < most ? TOT_UNIT_TYPES : most;
+    unit_type_count = types <= 62 ? 62 : types < most ? types : most;
+    tot.maps = from_tot_file ? file_maps : 1;
     unit_types = unit_types_block.unit_types;
     memset(more_counts, 0, sizeof more_counts);
     for (int i = 0; from_tot_file && i < 8; i++)
@@ -443,7 +498,9 @@ void tot_select(void)
         memset(more_types, 0, sizeof more_types);
         unit_types = more_types;
     }
-    tot.grounds = active && 48 <= section_rows("@TERRAIN") ? 16 : TERRAIN_COUNT;
+    /* 16 grounds, or as many between as ToTPP's NumberOfTerrainTypes says, three rows for each */
+    int rows = active ? section_rows("@TERRAIN") : 0, said = active ? named_number("NumberOfTerrainTypes") : 0;
+    tot.grounds = TERRAIN_COUNT < said && said <= 16 && 3 * said <= rows ? said : 48 <= rows ? 16 : TERRAIN_COUNT;
     terrain_types = terrain_records;
     if (tot.grounds != TERRAIN_COUNT) {
         memset(sixteen, 0, sizeof sixteen);

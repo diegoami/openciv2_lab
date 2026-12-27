@@ -17,6 +17,7 @@ struct TotState {
     int no_stack_kills;     /* ToTPP: a beaten defender dies alone */
     int attack_loss;        /* ToTPP: citizens a city loses with a defender, and when taken */
     int capture_loss;
+    int maps;               /* of the file; the first is played, and nobody is on the others */
     int grounds;            /* the kinds of ground: 11, or ToTPP's 16, each with three rows of @TERRAIN */
     int civ_primary[8], civ_mid[8], civ_secondary[8];   /* the civs' colours in ToT's CITIES.BMP */
 };
@@ -87,6 +88,9 @@ static inline int tot_record(int record)
 int tot_read_units_cities(FILE *file);
 /* The picture after those of the types, for the barbarians' leader. */
 static inline int tot_special_unit(void) { return unit_type_count < 80 ? 80 : unit_type_count; }
+
+/* error_report for a line of the rules; ToT tells it and reads on (its 0x546fe8). */
+void tot_rules_error(uint error, int module, const char *line, i32 a, i32 b);
 
 /* What RULES.TXT has only in ToT; after @COSMIC was read, whose
    cosmic.road_move_mult it may raise.  In MGE's games: their own values. */

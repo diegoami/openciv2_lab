@@ -132,7 +132,7 @@ region, wonder and scenario parameter, line by line.
 * Same: `ROMFALL.scn` (710 units, 146 cities, 9,000 squares, 9,933 lines), its seven variants, eight saves played on from it,
   `ae-1200b.scn` and its autosave, `Const.scn`, `Original/*.SAV`, `Hannibal.scn` and its three saves,
   `RomCivWars.SCN`.
-* Refused, with the reason in the log: Midgard (four maps), Warring States (two maps).
+* Refused, with the reason in the log: Midgard and Warring States (units or cities on more than one map).
 * Left out of the comparison on purpose, on both sides: bit `0x10` of a unit's owner (ToT marks some leaders with it, MGE has
   no place for it) and the "cheated" flag, which MGE's loader clears in every scenario. Building 35 (Transporter) is dropped.
   Events under way in a saved game (`EVNT`) are not read yet: the scenario's `Events.txt` is read from its start.
@@ -164,7 +164,7 @@ instead of three; window textures, the caption buttons, the shield, `City.bmp`, 
 | Major objectives, city flag `0x10000000` (ToTPP) | count three | 35 of 100 at the opening, as on the native panel in ToTEngine's lab report |
 | Events | an engine of its own, below | ToTEngine, most of it native |
 | More than 62 unit types, up to ToT's 80 | below | ToTEngine: ToT reads 80 rows |
-| ToTPP's sixteen grounds: 48 rows in `@TERRAIN`, `Terrain1` with sixteen rows, `@OVERLAYS` | `tot.grounds`; a table of 48 records in place of MGE's 33, which stays where it is; abbreviations `Bbb` to `Fff` for the five | ToTEngine, read in ToTPP (`row9-pictures.md`) |
+| ToTPP's 12 to 16 grounds: `NumberOfTerrainTypes`, or 48 rows in `@TERRAIN`, `Terrain1` with sixteen rows, `@OVERLAYS` | `tot.grounds`; a table of 48 records in place of MGE's 33, which stays where it is; abbreviations `Bbb` to `Fff` for the five | ToTEngine, read in ToTPP (`row9-pictures.md`) |
 
 Not done: ToT's pollution rule (W05), fields B, C, E and F of `@UNITS_ADVANCED`, `@CIVILIZE2`, `@LEADERS2`, `UnitShieldColor`,
 `PlayableTribes`, `@SOUNDS`, the seven further score rows of `@COSMIC`. Types with a fourth domain (Theodosian Walls) are
@@ -214,10 +214,10 @@ types from 62 on stand beside them, reached by the same `[]` (`src/include/tot_t
 `@UNITS`, at most 80. A game saved here keeps its units; the numbers of lost units above the 62nd type are not kept. The
 Civilopedia lists the first 62 types, and the editors know no more.
 
-**ToTPP's more than 80:** up to 127 the tables have the room already (`TOT_UNIT_TYPES`). Missing is the reading of ToTPP's
-`NumberOfUnitTypes`; and how its files hold the counts of the types past 80 was not looked at. Above 127 the byte that says what
-a city builds runs into the improvements, which are the negative numbers: a wider field in the city's record, in all places that
-read it, and in the saved form. Warring States has 189.
+**ToTPP's more than 80:** `NumberOfUnitTypes` up to 127 is read, and seven files of the Scenario League that say 127 play. The
+numbers of lost units of the types past the 80th start at none: where such a file keeps them was not looked at. Above 127 the byte
+that says what a city builds runs into the improvements, which are the negative numbers: a wider field in the city's record, in all
+places that read it, and in the saved form. Warring States has 189.
 
 ## Stage 5: watching
 
@@ -277,6 +277,8 @@ What the others need, by number of uses in `src/auto` and `src/game`:
 | --- | --- | --- |
 | Midgard | 255 regions, four maps | below |
 | Warring States | two maps, 189 types, and about 5,500 lines of Lua without which its war does not happen (ToTEngine's `plan-several-maps.md`) | not a next step |
+
+The scenarios of the Scenario League: [TOT-SCENARIOS.md](TOT-SCENARIOS.md).
 
 ### Several maps
 

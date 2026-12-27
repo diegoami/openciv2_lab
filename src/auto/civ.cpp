@@ -973,7 +973,7 @@ void __cdecl rules_load_advances(int keep_names)
       preq_advance = rules_parse_advance_abbrev(token);
       advances[advance].preq[preq_index] = preq_advance;
       if (advances[advance].preq[preq_index] == -3) {
-        error_report(0xfffffffc,3,textbuf.buf,advance,preq_index);
+        tot_rules_error(0xfffffffc,3,textbuf.buf,advance,preq_index);
       }
     }
     value = text_next_int();
@@ -984,7 +984,7 @@ void __cdecl rules_load_advances(int keep_names)
        past the five is a bad line, as a bad prerequisite (the original took
        them, and the Civilopedia drew sprites past its 20) */
     if ((3 < advances[advance].epoch) || (4 < advances[advance].category)) {
-      error_report(0xfffffffc,3,textbuf.buf,advance,2);
+      tot_rules_error(0xfffffffc,3,textbuf.buf,advance,2);
     }
     if (advances[advance].preq[0] == -2) {
       advances[advance].enabled = '\0';
@@ -1090,7 +1090,7 @@ void __cdecl rules_load_improvements(int keep_names)
     preq_advance = rules_parse_advance_abbrev(token);
     improvements[improvement].preq = preq_advance;
     if (improvements[improvement].preq == -3) {
-      error_report(0xfffffffb,3,textbuf.buf,improvement,0);
+      tot_rules_error(0xfffffffb,3,textbuf.buf,improvement,0);
     }
     while ((-1 < improvements[improvement].preq &&
            (advances[improvements[improvement].preq].enabled == '\0'))) {
@@ -1104,7 +1104,7 @@ void __cdecl rules_load_improvements(int keep_names)
     preq_advance = rules_parse_advance_abbrev(token);
     wonder_expires[improvement] = preq_advance;
     if (wonder_expires[improvement] == -3) {
-      error_report(0xfffffffc,3,textbuf.buf,improvement,0);
+      tot_rules_error(0xfffffffc,3,textbuf.buf,improvement,0);
     }
   }
   return;
@@ -1205,7 +1205,7 @@ void __cdecl rules_load_units(int keep_names)
     flag_bits = text_next_binary();
     unit_types[unit_type].flags = (uint)flag_bits;
     if ((unit_types[unit_type].obsolete_by == -3) || (unit_types[unit_type].prerequisite == -3)) {
-      error_report(0xfffffffa,3,textbuf.buf,unit_type,0);
+      tot_rules_error(0xfffffffa,3,textbuf.buf,unit_type,0);
     }
   }
   for (; unit_type < unit_type_count; unit_type++) {
@@ -1228,7 +1228,7 @@ void __cdecl rules_load_units(int keep_names)
     unit_types[unit_type].prerequisite = -2;
     unit_types[unit_type].flags = 0;
     if ((unit_types[unit_type].obsolete_by == -3) || (unit_types[unit_type].prerequisite == -3)) {
-      error_report(0xfffffffa,3,textbuf.buf,unit_type,0);
+      tot_rules_error(0xfffffffa,3,textbuf.buf,unit_type,0);
     }
   }
   return;
@@ -1295,14 +1295,16 @@ void __cdecl rules_load_terrain(void)
         value = text_next_int();
         terrain_types[terrain2].improve_ai_govt[slot] = (char)value;
         if (terrain_types[terrain2].improve_to[slot] == -3) {
-          error_report(0xfffffff9,3,textbuf.buf,terrain2,slot);
+          tot_rules_error(0xfffffff9,3,textbuf.buf,terrain2,slot);
+          terrain_types[terrain2].improve_to[slot] = -1;  /* (lab) reached in a ToT game: as "no" */
         }
       }
       token = text_next_token();
       transform_terrain = rules_parse_terrain_abbrev(token);
       terrain_types[terrain2].transform_to = transform_terrain;
       if (terrain_types[terrain2].transform_to == -3) {
-        error_report(0xfffffff9,3,textbuf.buf,terrain2,99);
+        tot_rules_error(0xfffffff9,3,textbuf.buf,terrain2,99);
+        terrain_types[terrain2].transform_to = -1;  /* (lab) */
       }
     }
   }
@@ -4892,7 +4894,7 @@ void __cdecl civ_leonardo_upgrade(int civ)
   int upgrade_advance;
   iptr unit_type3;
   iptr unit_type2;
-  char notified[64];
+  char notified[TOT_UNIT_TYPES + 1];  /* (lab) 64 in MGE */
   
   result = civ_has_wonder(civ,WONDER_LEONARDO);
   if (result != 0) {

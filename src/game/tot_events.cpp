@@ -177,6 +177,8 @@ static bool lives(int civ) { return 0 <= civ && civ < 8 && (game.civs_alive >> c
 static void not_done(const Str &word, const char *what)
 {
     static std::vector<Str> told;
+    if (strchr("0123456789", word.c_str()[0]))         /* a place after the tenth */
+        return;
     for (const auto &t : told)
         if (is(t, word.c_str()))
             return;
@@ -204,6 +206,9 @@ static bool next_line(FILE *f, Str &line)
     return true;
 }
 
+/* Whether a map's number, cut to the file's last map (0x566a30), is not the first map's. */
+static bool on_other_map(int map) { return 0 < map && 1 < tot.maps; }
+
 /* The action that lines with "=" belong to: the last that is no modifier. */
 static Command *last_action(TotEvent &e)
 {
@@ -230,6 +235,8 @@ static void read_action(FILE *f, TotEvent &e, Str line)
             if (!strchr("0123456789+-", line.c_str()[0]) || line.empty())
                 continue;
             numbers(line, xy);              /* x,y or x,y,map */
+            if (3 <= xy.size() && on_other_map(xy[2]))
+                xy[0] = xy[1] = -2;         /* no square of this map */
             xy.resize(2, 0);
             if ((xy[0] ^ xy[1]) & 1)        /* no square is there: 0x4d807c */
                 xy[0] &= ~1, xy[1] &= ~1;
@@ -605,7 +612,7 @@ static void run(size_t index, const Parties &p, bool delayed)
             create_unit(a, p);
         else if (!strcmp(w, "MOVEUNIT")) {
             const char *n = a.get("numbertomove");
-            if (a.number("map", 0) != 0 || !a.get("unit") || a.points.size() < 8 || a.moveto.size() < 2 || !n)
+            if (on_other_map(a.number("map", 0)) || !a.get("unit") || a.points.size() < 8 || a.moveto.size() < 2 || !n)
                 continue;
             r.move_owner_civ = civ_named(a.get("owner"));
             r.move_unit_type = events_parse_unit_type(a.get("unit"));
@@ -618,7 +625,7 @@ static void run(size_t index, const Parties &p, bool delayed)
         }
         else if (!strcmp(w, "CHANGETERRAIN")) {
             int t = a.number("terraintype", -1);
-            if (a.number("map", 0) != 0 || a.points.size() < 8 || t < 0 || tot.grounds <= t)
+            if (on_other_map(a.number("map", 0)) || a.points.size() < 8 || t < 0 || tot.grounds <= t)
                 continue;
             r.terrain_type = t;
             rectangle(a, r.terrain_rect);
@@ -823,6 +830,8 @@ void tot_events_unit_killed(int unit_type, int attacker, int defender)
 {
     each("UNITKILLED", [=](size_t i, int half, const Command &t) {
         int type = events[i].unit[half];
+        if (on_other_map(t.number("map", 0)))
+            return;
         if ((type != ANYBODY && type != unit_type) || !party(t, "attacker", attacker) || !party(t, "defender", defender))
             return;
         if (t.has("Defender Only") && game.turn_civ == defender)        /* it died in its own turn (0x4d3333) */
