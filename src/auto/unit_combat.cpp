@@ -1,6 +1,7 @@
 /* The game, units: combat (strengths, the best defender, attacks resolved, nuclear attacks): functions translated from the original
  * (tools/gen_c.py, now edited directly), in address order. */
 #include "auto_common.h"
+#include "tot.h"
 
 /* 0057e2c3 auto */
 int __cdecl unit_attack_strength(int unit)
@@ -1083,7 +1084,7 @@ static void unit_resolve_attack_remove_loser(iptr unit,iptr unit2,uptr civ,uptr 
     winner_civ = civ;
     if ((((int)sprite_picker_sprite_block.combat_defender_city < 0) &&
         (tile_impr = tile_improvements(x,y), ((byte)tile_impr & TILE_AIRBASE) != 0x40)) &&
-       (city2 = tile_airbase_owner(x,y), city2 < 0)) {
+       (city2 = tile_airbase_owner(x,y), city2 < 0) && (tot.no_stack_kills == 0)) {
       unit_kill_stack_in_combat(unit2,unit,target_x,target_y);
     }
     else {
@@ -1098,7 +1099,7 @@ static void unit_resolve_attack_remove_loser(iptr unit,iptr unit2,uptr civ,uptr 
          ((city2 = civ_has_wonder(civ2,WONDER_GREAT_WALL), city2 == 0 &&
           ((game.difficulty != DIFF_CHIEFTAIN || ((1 << (civ5 & 0x1f) & (uint)game.human_players) == 0))))))
       {
-        cities[city].size--;
+        cities[city].size -= (i8)tot_citizens_lost(cities[city].size,tot.attack_loss);
         if (cities[city].size == '\0') {
           city_delete(city,0);
           for (view_civ2 = 1; view_civ2 < 8; view_civ2++) {

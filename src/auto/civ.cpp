@@ -1071,6 +1071,9 @@ void __cdecl rules_load_improvements(int keep_names)
   text_open_section((const char *)&main_frame_wnd_block.rules_txt_path,(const char *)&str_improve);
   for (improvement = 0; improvement < IMP_COUNT; improvement++) {
     text_read_line(1);
+    if ((tot.active != 0) && (improvement == IMP_SS_STRUCTURAL)) {
+      text_read_line(1);  /* (lab) ToT's building 35, the Transporter, is not here */
+    }
     if (keep_names == 0) {
       snprintf(key,sizeof key,"rules.improvement.%d",improvement);
       name_id = rules_read_name(key,0x19);
@@ -1175,6 +1178,9 @@ void __cdecl rules_load_units(int keep_names)
     unit_types[unit_type].domain = (u8)value;
     value = text_next_int();
     unit_types[unit_type].move = (char)value * cosmic.road_move_mult;
+    if (tot.active != 0) {
+      unit_types[unit_type].move = tot_unit_move(value,cosmic.road_move_mult);
+    }
     value = text_next_int();
     unit_types[unit_type].range = (u8)value;
     value = text_next_int();
@@ -1569,6 +1575,7 @@ void __cdecl rules_parse_sections(i32 load_civ_data)
   char key[32];
   
   rules_load_cosmic();
+  tot_load_rules();  /* (lab) */
   rules_load_advances(0);
   rules_load_improvements(0);
   rules_load_units(0);
@@ -1608,6 +1615,9 @@ void __cdecl rules_parse_sections(i32 load_civ_data)
   text_open_section(0,(const char *)&str_orders);
   for (i = 1; i < 0xd; i++) {
     text_read_line(1);
+    if ((tot.active != 0) && (i == ORDER_GOTO)) {
+      text_read_line(1);  /* (lab) ToT's "Build Transporter" */
+    }
     snprintf(key,sizeof key,"rules.order.%d",i);
     string_id = rules_read_name_pooled(key);
     order_names[i].name = string_id;
@@ -4896,7 +4906,7 @@ void __cdecl civ_leonardo_upgrade(int civ)
         if ((-1 < upgrade_advance) && (result = civ_has_advance(civ,upgrade_advance), result != 0)) {
           unit_type3 = -1;
           for (unit_type2 = 0; unit_type2 < UNIT_TYPE_COUNT; unit_type2++) {
-            if (((unit_types[unit_type2].prerequisite == upgrade_advance) &&
+            if (((unit_types[unit_type2].prerequisite == upgrade_advance) && (tot_may_build(civ,unit_type2) != 0) &&
                 (unit_types[units[unit].type].role == unit_types[unit_type2].role)) &&
                ((char)unit_types[units[unit].type].hold <= (char)unit_types[unit_type2].hold)) {
               unit_type3 = unit_type2;
@@ -5361,6 +5371,9 @@ i32 __cdecl civ_can_build_unit(int civ,int city,int unit_type)
   iptr unit_type2;
   
   result = 0;
+  if (tot_may_build(civ,unit_type) == 0) {  /* (lab) */
+    return 0;
+  }
   prereq = unit_types[unit_type].prerequisite;
   if ((((-2 < prereq) &&
        ((prereq < '\0' || (known = civ_has_advance(civ,prereq), known != 0)))) &&
@@ -5384,7 +5397,7 @@ i32 __cdecl civ_can_build_unit(int civ,int city,int unit_type)
        (((int)(uint)cosmic.road_move_mult < (int)(char)unit_types[unit_type].move &&
         (unit_types[unit_type].domain == DOMAIN_LAND)))) {
       for (unit_type2 = 0; unit_type2 < UNIT_TYPE_COUNT; unit_type2++) {
-        if (((((unit_type2 != unit_type) && (unit_types[unit_type2].role == unit_types[unit_type].role)) &&
+        if (((((unit_type2 != unit_type) && (tot_may_build(civ,unit_type2) != 0) && (unit_types[unit_type2].role == unit_types[unit_type].role)) &&
              (unit_types[unit_type2].domain == unit_types[unit_type].domain)) &&
             (((int)(uint)cosmic.road_move_mult < (int)(char)unit_types[unit_type2].move &&
              (known = civ_has_advance(civ,unit_types[unit_type2].prerequisite), known != 0

@@ -1,6 +1,8 @@
 /* The game, scenario events: the events file read and written, triggers checked, actions run: functions translated from the original
  * (tools/gen_c.py, now edited directly), in address order. */
 #include "auto_common.h"
+#include "tot.h"
+#include "watch.h"
 
 /* 0048308f auto */
 void __cdecl events_relink_pool(void)
@@ -447,7 +449,7 @@ void __cdecl events_compact(void)
 {
   ScenarioEvents temp_events(50000);
   
-  temp_events.reset(50000);
+  temp_events.reset(tot.event_heap);
   events_copy(&temp_events,(ScenarioEvents *)&unit_types_block.scenario_events);
   events_reset_keep_block((ScenarioEvents *)&unit_types_block.scenario_events,50000);
   events_copy((ScenarioEvents *)&unit_types_block.scenario_events,&temp_events);
@@ -770,6 +772,10 @@ i32 ScenarioEvents::action_text(ScenarioEvent *event)
   int arg_count;
   
   arg_count = 0;
+  if (watch_on() != 0) {  /* (lab) told to the watcher; and lines never shown stay in the dialog's list, whose memory init_default frees */
+    watch_event_text((const char *const *)event->text,0x14);
+    return 1;
+  }
   init_default();
   for (line = 0; line < 0x14; line++) {
     if (event->text[line] != 0) {
@@ -1317,6 +1323,8 @@ i32 ScenarioEvents::check_unit_killed(int unit_type,int attacker_civ,int defende
 {
   i32 triggered;
   ScenarioEvent *event;
+  i32 any_who;
+  i32 any_whom;
   
   triggered = 0;
   event = event_list;
@@ -1329,6 +1337,8 @@ i32 ScenarioEvents::check_unit_killed(int unit_type,int attacker_civ,int defende
           ((event->whom_civ == defender_civ || (event->whom_civ == -2)))) &&
          ((event->who_civ == attacker_civ || (event->who_civ == -2)))) {
         triggered = 1;
+        any_who = event->who_civ;
+        any_whom = event->whom_civ;
         if (event->who_civ == -2) {
           event->who_civ = attacker_civ;
         }
@@ -1336,6 +1346,10 @@ i32 ScenarioEvents::check_unit_killed(int unit_type,int attacker_civ,int defende
           event->whom_civ = defender_civ;
         }
         run_actions(event);
+        if (tot.active != 0) {  /* (lab) ANYBODY stays anybody in ToT (its evidence S02) */
+          event->who_civ = any_who;
+          event->whom_civ = any_whom;
+        }
       }
       event = event->next;
     } while (event != (ScenarioEvent *)0x0);
@@ -1450,6 +1464,8 @@ i32 ScenarioEvents::check_city_taken(const char *city_name,int attacker_civ,int 
   int cmp;
   i32 triggered;
   ScenarioEvent *event;
+  i32 any_who;
+  i32 any_whom;
   
   triggered = 0;
   event = event_list;
@@ -1461,6 +1477,8 @@ i32 ScenarioEvents::check_city_taken(const char *city_name,int attacker_civ,int 
       if ((((event->trigger == 2) && (cmp = __strcmpi(event->city_name,(char *)city_name), cmp == 0))
           && ((event->who_civ == attacker_civ || (event->who_civ == -2)))) &&
          ((event->whom_civ == defender_civ || (event->whom_civ == -2)))) {
+        any_who = event->who_civ;
+        any_whom = event->whom_civ;
         if (event->who_civ == -2) {
           event->who_civ = attacker_civ;
         }
@@ -1469,6 +1487,10 @@ i32 ScenarioEvents::check_city_taken(const char *city_name,int attacker_civ,int 
         }
         triggered = 1;
         run_actions(event);
+        if (tot.active != 0) {  /* (lab) ANYBODY stays anybody in ToT (its evidence S02) */
+          event->who_civ = any_who;
+          event->whom_civ = any_whom;
+        }
       }
       event = event->next;
     } while (event != (ScenarioEvent *)0x0);
@@ -1483,6 +1505,9 @@ i32 ScenarioEvents::run_actions(ScenarioEvent *event)
   i32 result;
   
   if (((event->actions_bytes[0] & 0x40) == 0) || ((event->actions_bytes[1] & 0x20) == 0)) {
+    if ((tot.active != 0) && ((event->actions_bytes[0] & 0x40) != 0)) {
+      event->actions = event->actions | 0x2000;  /* (lab) ToT 0x4d3ae8: done before its actions, not after */
+    }
     if ((event->actions_bytes[0] & 0x10) != 0) {
       action_play_wave(event);
     }

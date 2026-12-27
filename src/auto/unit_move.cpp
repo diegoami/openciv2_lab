@@ -1,6 +1,7 @@
 /* The game, units: a move one square on (unit_move_dir) and its parts: functions translated from the original
  * (tools/gen_c.py, now edited directly), in address order. */
 #include "auto_common.h"
+#include "tot.h"
 
 /* Part of unit_move_dir (0059062c): a caravan or diplomat entering a human player's
    city is first shown stepping in and back. */
@@ -178,31 +179,39 @@ static uint unit_move_dir_step_cost(iptr unit,int x3,int y3,iptr x2,int y2,uptr 
   int abs_dy;
   int city3;
   uint step_cost;
+  byte src_impr;
+  byte dst_impr;
   if (unit_domain == '\0') {
     src_tile = (byte *)tile_at(x3,y3);
     dst_tile = (byte *)tile_at(x2,y2);
-    if (((src_tile[1] & 0x22) == 0) || ((dst_tile[1] & 0x22) == 0)) {
+    src_impr = src_tile[1];
+    dst_impr = dst_tile[1];
+    if (tot.active != 0) {  /* (lab) an airbase is no city for ToT's roads */
+      if ((src_impr & TILE_AIRBASE) == TILE_AIRBASE) src_impr &= ~TILE_CITY;
+      if ((dst_impr & TILE_AIRBASE) == TILE_AIRBASE) dst_impr &= ~TILE_CITY;
+    }
+    if (((src_impr & 0x22) == 0) || ((dst_impr & 0x22) == 0)) {
       if ((unit_types[units[unit].type].flags & UTYPE_ALPINE) == 0) {
-        if (((src_tile[1] & 0x12) == 0) || ((dst_tile[1] & 0x12) == 0)) {
+        if (((src_impr & 0x12) == 0) || ((dst_impr & 0x12) == 0)) {
           if ((((*dst_tile & *src_tile & 0x80) != 0) &&
               (city3 = map_dx_wrapped(x3,x2), city3 == 1)) &&
              (abs_dy = (y3 == y2 || y3 - y2 < 0) ? ~(y3 - y2) + 1 : y3 - y2, abs_dy == 1)) {
-            step_cost = 1;
+            step_cost = tot_costs.river;
           }
           else {
             step_cost = (int)(char)terrain_types[terrain2].move_cost * (uint)cosmic.road_move_mult;
           }
         }
         else {
-          step_cost = 1;
+          step_cost = tot_costs.road;
         }
       }
       else {
-        step_cost = 1;
+        step_cost = tot_costs.alpine;
       }
     }
     else {
-      step_cost = 0;
+      step_cost = tot_costs.rail;
     }
   }
   else {
@@ -1497,6 +1506,11 @@ i32 __cdecl unit_move_dir(int unit,uptr dir,i32 move_flags)
       break;
     }
     units[unit].flags = units[unit].flags | UNITF_MOVED;
+    if (tot_closed(units[unit].type,terrain2) != 0) {  /* (lab) ToT: ground closed to the unit */
+      unit = orig_unit;
+      next = UMD_UNLOCK_MAP;
+      break;
+    }
     if (unit_domain == DOMAIN_LAND) {
       if (unit_move_dir_land_unit_checks(unit,orig_unit,dir,civ,civ2,civ3,x2,y2,x3,y3,city,unit2,
                                          src_is_ocean) != 0) {

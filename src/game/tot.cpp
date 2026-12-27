@@ -34,7 +34,7 @@
 #include "game.h"
 #include "tot.h"
 
-TotState tot;
+TotState tot = {0, 0, {0}, {0}, 0, 0, 1, 1, 50000, {0}, {0}, {0}};
 static int from_tot_file;               /* the file just opened is ToT's: for the next tot_select */
 
 typedef std::vector<u8> Bytes;
@@ -317,9 +317,10 @@ static u32 fnv(const void *p, size_t n)
     return h;
 }
 
-void tot_dump_loaded(void)
+void tot_dump_loaded(void) { tot_dump(getenv("CIV2_TOT_DUMP")); }
+
+void tot_dump(const char *path)
 {
-    const char *path = getenv("CIV2_TOT_DUMP");
     FILE *f = path && *path ? fopen(path, "w") : 0;
     int i, k;
     if (!f)

@@ -1,6 +1,7 @@
 /* The game, windows: dialogs (their fonts, lines, options, buttons, lists and keys): functions translated from the original
  * (tools/gen_c.py, now edited directly), in address order. */
 #include "auto_common.h"
+#include "watch.h"
 #include "hd_game.h"
 
 /* 0059d201 auto */
@@ -3855,7 +3856,7 @@ u32 Dialog::run_modal(char *out_text,int timeout_secs)
     result_extra = 0;
     return result_id;
   }
-  if (((style_flags & 8) == 0) && (start_dialog(this,out_text) || bot_dialog(this,out_text))) {
+  if (((style_flags & 8) == 0) && (start_dialog(this,out_text) || bot_dialog(this,out_text) || watch_dialog(this))) {
     /* (port) answered without being shown: started with --new or --load,
        or a bot plays (docs/BOTS.md; not a notice that waits for nothing,
        style 8, which is shown); marked as shown, so that the dialog's

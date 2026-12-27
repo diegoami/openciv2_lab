@@ -1,6 +1,7 @@
 /* The game, the computer players: functions translated from the original
  * (tools/gen_c.py, now edited directly), in address order. */
 #include "auto_common.h"
+#include "tot.h"
 
 /* 00442885 auto */
 i32 __cdecl ai_city_touches_landmass(int city,int landmass)
@@ -935,6 +936,7 @@ static int ai_assess_unit_upgrade(AiCivAssess *o)
     for (unit_type = 0; (int)unit_type < UNIT_TYPE_COUNT; unit_type++) {
       if ((unit_types[units[unit].type].obsolete_by ==
            unit_types[unit_type].prerequisite) &&
+         (tot_may_build(units[unit].owner,unit_type) != 0) &&
          (unit_types[units[unit].type].role == unit_types[unit_type].role)) {
         units[unit].type = (u8)unit_type;
         units[unit].flags = units[unit].flags & ~UNITF_VETERAN;

@@ -1,6 +1,7 @@
 /* The game, cities: growth, production, happiness, the city window and city view: functions translated from the original
  * (tools/gen_c.py, now edited directly), in address order. */
 #include "auto_common.h"
+#include "tot.h"
 #include "lang.h"
 
 /* 004100cf auto */
@@ -104,6 +105,9 @@ uint __cdecl city_objective_value(int city)
   iptr wonder;
   
   value = (uint)((cities[city].flags & CITYF_OBJECTIVE) != 0);
+  if ((tot.active != 0) && (value == 0) && ((cities[city].flags & CITYF_TOT_MAJOR_OBJECTIVE) != 0)) {
+    value = 3;  /* (lab) one with both flags is an ordinary objective */
+  }
   if ((scenario.flags[0] & 4) != 0) {
     for (wonder = 0; wonder < WONDER_COUNT; wonder++) {
       if (game.wonder_city[wonder] == city) {
@@ -4737,7 +4741,7 @@ static void city_capture_aftermath_shrink(uptr &city,iptr civ,int x2,int y,iptr 
     }
   }
   else {
-    cities[city].size--;
+    cities[city].size -= (i8)tot_citizens_lost(cities[city].size,tot.capture_loss);
   }
   if (cities[city].size == '\0') {
     city_delete(city,0);

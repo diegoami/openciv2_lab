@@ -1,6 +1,7 @@
 /* The game, saving and loading: saved games, passwords, preferences: functions translated from the original
  * (tools/gen_c.py, now edited directly), in address order. */
 #include "auto_common.h"
+#include "tot.h"
 
 /* 00472f7b auto */
 void __cdecl save_pack_layout_rects(void)
@@ -1107,7 +1108,7 @@ int __cdecl game_load_dialog(int is_scenario,i32 unused_arg,int show_title)
         result = file_exists((const char *)events_path);
         if (result != 0) {
           crt_strcpy(events_path,textbuf.buf);
-          ((ScenarioEvents *)((i8 *)&unit_types_block.scenario_events))->reset(50000);
+          ((ScenarioEvents *)((i8 *)&unit_types_block.scenario_events))->reset(tot.event_heap);
           result = ((ScenarioEvents *)((i8 *)&unit_types_block.scenario_events))->parse_file((const char *)&str_events_2,(const char *)&str_beginevents);
           if (result == 0) {
             events_compact();
@@ -1117,7 +1118,7 @@ int __cdecl game_load_dialog(int is_scenario,i32 unused_arg,int show_title)
         }
       }
       if (scenario_events_loaded == 0) {
-        ((ScenarioEvents *)((i8 *)&unit_types_block.scenario_events))->reset(50000);
+        ((ScenarioEvents *)((i8 *)&unit_types_block.scenario_events))->reset(tot.event_heap);
       }
       game.game_options = prefs.game_options;
       snd_wave_set_buffer_count(8);

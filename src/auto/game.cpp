@@ -1,6 +1,8 @@
 /* The game, the game: start-up, turns, saving, scenarios, events, cheats: functions translated from the original
  * (tools/gen_c.py, now edited directly), in address order. */
 #include "auto_common.h"
+#include "tot.h"
+#include "watch.h"
 #include "../platform/hd.h"
 
 /* 0041325d auto */
@@ -208,7 +210,7 @@ int __cdecl game_main_menu_loop(void)
     crt_strcpy(((i8 *)&main_frame_wnd_block.rules_txt_path),str_rules_4);
     prefs_load_civ2dat();
     setup_clear_start_positions();
-    ((ScenarioEvents *)((i8 *)&unit_types_block.scenario_events))->reset(50000);
+    ((ScenarioEvents *)((i8 *)&unit_types_block.scenario_events))->reset(tot.event_heap);
     for (civ = 0; civ < 8; civ++) {
       civ_refresh_ai_goals(civ);
       civ_reset_standing_goals(civ);
@@ -535,7 +537,7 @@ void __cdecl game_main(void)
         net.casualty_log_next[unit] = 0;
       }
       passwords_reset();
-      ((ScenarioEvents *)((i8 *)&unit_types_block.scenario_events))->reset(50000);
+      ((ScenarioEvents *)((i8 *)&unit_types_block.scenario_events))->reset(tot.event_heap);
       _memset(net_map_lock_slots_block.net_map_locks,-1,0xc0);
       for (unit = 0; unit < 0x800; unit++) {
         units[unit].id = 0;
@@ -2164,6 +2166,13 @@ uint __cdecl game_handle_game_over(void)
   uint quit;
   
   quit = 0;
+  if (watch_on() != 0) {  /* (lab) */
+    quit = watch_game_over(game_over_reason);
+    if (quit == 0) {
+      game_over_reason = 0;
+      return 0;
+    }
+  }
   switch(game_over_reason) {
   case 1:
   case 2:
@@ -2439,6 +2448,7 @@ void __cdecl game_play_loop(void)
       popup_game_with_sprite(str_hothumansdead,(Sprite *)&popup_info_icon_sprite,0);
       break;
     }
+    watch_round();  /* (lab) */
     if ((scenario_events_loaded != 0) && (((*(byte *)&turn_loop.resume_civ) == 0 || (turn_resume_new_game != 0)))) {
       ((ScenarioEvents *)((i8 *)&unit_types_block.scenario_events))->check_turn((int)game.turn);
       ((ScenarioEvents *)((i8 *)&unit_types_block.scenario_events))->check_turn_interval((int)game.turn);
@@ -2450,6 +2460,7 @@ void __cdecl game_play_loop(void)
          ((1 << ((byte)civ & 0x1f) & (uint)game.civs_alive) != 0)) {
         game.turn_civ = (byte)civ;
         bot_player(-1);  /* (port) */
+        watch_civ((int)civ);  /* (lab) the computer's, every one */
         if (game.multiplayer == 1) {
           net.hotseat_human_players = game.human_players;
           net.mp_turn_civ = civ;
@@ -2568,7 +2579,7 @@ void __cdecl game_play_loop(void)
       }
     }
     bot_player(-1);  /* (port) */
-    if ((!human_moved) && (game.multiplayer == '\0')) {
+    if ((!human_moved) && (game.multiplayer == '\0') && (watch_on() == 0)) {
       game.turn_civ = (byte)(*(i8 *)&human_civ);
       game_player_move_loop();
       if ((game_over_reason != 0) && (quit = game_handle_game_over(), quit != 0)) break;

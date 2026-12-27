@@ -266,6 +266,7 @@ enum CityFlag : i32 {
     CITYF_AUTO_IMPROVEMENTS_ONLY = 0x2000000,
     CITYF_OBJECTIVE = 0x4000000,        /* scenario objective */
     CITYF_COASTAL_FORT_USED = 0x8000000, /* coastal fortress doubled a defence against ships */
+    CITYF_TOT_MAJOR_OBJECTIVE = 0x10000000, /* (lab) ToT: counts for three (ToTPP's MajorObjective) */
 };
 
 /* Tile improvements and occupants (Tile.improvements, tile_improvements). */

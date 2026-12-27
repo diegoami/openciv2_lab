@@ -3066,6 +3066,7 @@ static void map_path_flood(int x,int y,int max_cost,bool uses_terrain_cost,bool 
         if (((int)(dist_y + dist_x & 0xfffffffeU) < 0x30) &&
            (check = map_in_bounds(x2,y2), check != 0)) {
           terrain = tile_terrain(x2,y2);
+          if (tot_closed(pathfind.unit_type,terrain) != 0) continue;  /* (lab) */
           if (((((terrain == TERRAIN_OCEAN) == is_naval) || ((x == x2 && (y2 == y)))) ||
               ((path_queue.flood_goal_x == x2 && (y2 == path_queue.flood_goal_y)))) &&
              ((!start_on_land ||
@@ -3091,13 +3092,13 @@ static void map_path_flood(int x,int y,int max_cost,bool uses_terrain_cost,bool 
             if ((pathfind.road_planning != 0) ||
                ((has_rail && ((improvements2 = tile_improvements(x2,y2), (improvements2 & TILE_RAILROAD) != 0 ||
                            (check = tile_city_owner(x2,y2), -1 < check)))))) {
-              new_cost++;
+              new_cost += tot_costs.rail == 0 ? 1 : tot_costs.rail * 4;
             }
             else if ((unit_types[pathfind.unit_type].flags & UTYPE_ALPINE) == 0) {
               if ((has_road) &&
                  ((improvements2 = tile_improvements(x2,y2), (improvements2 & TILE_ROAD) != 0 ||
                   (check = tile_city_owner(x2,y2), -1 < check)))) {
-                new_cost += 4;
+                new_cost += tot_costs.road * 4;
               }
               else {
                 if (pathfind.roads_only != 0) continue;
@@ -3112,7 +3113,7 @@ static void map_path_flood(int x,int y,int max_cost,bool uses_terrain_cost,bool 
                     abs_dy = y4 - y2;
                   }
                   if (abs_dy == 1) {
-                    new_cost += 4;
+                    new_cost += tot_costs.river * 4;
                     along_river = 1;  /* a diagonal step along a river */
                   }
                 }
@@ -3129,7 +3130,7 @@ static void map_path_flood(int x,int y,int max_cost,bool uses_terrain_cost,bool 
               }
             }
             else {
-              new_cost += 4;
+              new_cost += tot_costs.alpine * 4;
             }
             if (((unit_types[pathfind.unit_type].flags & UTYPE_COAST_BOUND) != 0) &&
                (tile = (byte *)tile_at(x2,y2), (*tile & 0x40) != 0)) {
@@ -3242,13 +3243,13 @@ static void map_path_pick_dir(int x,int y,int rel_x,bool uses_terrain_cost,bool 
             if ((has_road) &&
                ((improvements2 = tile_improvements(x3,y3), (improvements2 & TILE_RAILROAD) != 0 ||
                 (y2 = tile_city_owner(x3,y3), -1 < y2)))) {
-              step_cost = 1;
+              step_cost = tot_costs.rail == 0 ? 1 : tot_costs.rail * 4;
             }
             else if ((unit_types[pathfind.unit_type].flags & UTYPE_ALPINE) == 0) {
               if ((start_on_land) &&
                  ((improvements2 = tile_improvements(x3,y3), (improvements2 & TILE_ROAD) != 0 ||
                   (y2 = tile_city_owner(x3,y3), -1 < y2)))) {
-                step_cost = 4;
+                step_cost = tot_costs.road * 4;
               }
               else {
                 if (pathfind.roads_only != 0) continue;
@@ -3263,7 +3264,7 @@ static void map_path_pick_dir(int x,int y,int rel_x,bool uses_terrain_cost,bool 
                     abs_dy2 = y - y3;
                   }
                   if (abs_dy2 == 1) {
-                    step_cost = 4;
+                    step_cost = tot_costs.river * 4;
                     along_river = 1;  /* a diagonal step along a river */
                   }
                 }
@@ -3279,7 +3280,7 @@ static void map_path_pick_dir(int x,int y,int rel_x,bool uses_terrain_cost,bool 
               }
             }
             else {
-              step_cost = 4;
+              step_cost = tot_costs.alpine * 4;
             }
             if (((unit_types[pathfind.unit_type].flags & UTYPE_COAST_BOUND) != 0) &&
                (tile = (byte *)tile_at(x3,y3), (*tile & 0x40) != 0)) {

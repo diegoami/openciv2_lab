@@ -84,3 +84,38 @@ Looked at in our own screenshots: map at two zooms, city window, build list, Civ
 
 Not ToT's: the 192 colours are MGE's palette, the nearest to each of the sheets' true colours; one picture of each ground
 instead of three; window textures, the caption buttons, the shield, `City.bmp`, `Improvements.bmp`, and HD graphics.
+
+## Stage 4: it plays
+
+`tot_load_rules` (`src/game/tot_rules.cpp`) reads what only a ToT `Rules.txt` has; `rules_load` sets the switch.
+
+| Rule | What was done | How well it is known |
+| --- | --- | --- |
+| Building 35, order 11 ("Transporter") | skipped, so that the later ones keep MGE's numbers | ToTEngine, `item-numbering` |
+| `@UNITS_ADVANCED` A, who may build | asked where MGE asks whether a civ can build a unit, and for upgrades | the file's own comment; ToTEngine |
+| `@TERRAIN`, last column "yes" | closed to all that do not fly (but field G `0x10`), also to path finding | the step: ToTEngine, native; path finding: our choice |
+| `RoadMultiplier` and the three others (ToTPP) | a move is 15 parts in the Fall of Rome; road, river and alpine steps cost 5, railroads 3 | 15 and 5: saved games; the rest from the rows' form |
+| An airbase is no city for roads | done | ToTEngine, native |
+| `NoStackKills` (ToTPP) | a beaten defender dies alone | the name, and ToTEngine's reading of the installed patch |
+| `CityPopulationLossAttack`, `...Capture` (ToTPP) | that many citizens, never the last one by the additional loss | **a guess** from the name |
+| Major objectives, city flag `0x10000000` (ToTPP) | count three | 35 of 100 at the opening, as on the native panel in ToTEngine's lab report |
+| Events: done before the actions, ANYBODY stays anybody | done | ToTEngine, native, S02 |
+| `EventHeapSize` | the room for the events' texts | the name |
+
+Not done: ToT's three additional event phases a round and its catching up of a missed event at turns 22 and 42 (S02, F04),
+its pollution rule (W05), fields B, C, E and F of `@UNITS_ADVANCED`, `@CIVILIZE2`, `@LEADERS2`, `UnitShieldColor`,
+`PlayableTribes`, `@SOUNDS`, the seven further score rows of `@COSMIC`. Types with a fourth domain (Theodosian Walls) are
+treated as neither land, air nor sea.
+
+`CIV2_WATCH=exit` plays a game with the computer in every seat and leaves at its end; `tools/tot/check_game.py` looks at the
+board it ends with. `ROMFALL.scn`, 111 turns, about eight seconds each:
+
+| Seed | Objectives of West Rome | Verdict | ToTEngine's bot, same seed |
+| --- | --- | --- | --- |
+| 7 | 18 of 95 | decisive defeat | 13 of 86, decisive defeat |
+| 1 | 28 of 92 | marginal defeat | 16 of 87, decisive defeat |
+| 23 | 19 of 89 | decisive defeat | 8 of 83, decisive defeat |
+
+The same seed gives the same game (whole board and log). No unit stands on closed ground, no stack is broken, and no city
+completed a unit its civ may not build: in seed 7 all 78 such units came from events or from partisans. These games say how
+the original's MGE rules and AI play this board in the lab; they say nothing about the original Test of Time.
