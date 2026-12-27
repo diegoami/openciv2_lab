@@ -307,7 +307,7 @@ void __cdecl tech_editor_fill_usage_list(void)
   advances_header = false;
   units_header = false;
   editor_active.wnd->list_box.clear();
-  for (unit_type = 0; unit_type < UNIT_TYPE_COUNT; unit_type++) {
+  for (unit_type = 0; unit_type < unit_type_count; unit_type++) {
     if ((int)unit_types[unit_type].prerequisite == editor_active.wnd->item) {
       if (!units_header) {
         label = (iptr)label_string(label_table.string_ids[0x202]);
@@ -1127,7 +1127,7 @@ void __cdecl rules_load_units(int keep_names)
   const RulesUnit *row;
   
   double_moves_applied = 0;
-  for (unit_type = 0; unit_type < UNIT_TYPE_COUNT; unit_type++) {
+  for (unit_type = 0; unit_type < unit_type_count; unit_type++) {
     unit_types[unit_type].prerequisite = -2;
   }
   /* (port) RULES.TXT, or the game's built-in rules (rules.h) */
@@ -1135,7 +1135,7 @@ void __cdecl rules_load_units(int keep_names)
   if (from_file != 0) {
     text_open_section(0,(const char *)&str_units);
   }
-  for (unit_type = 0; unit_type < UNIT_TYPE_COUNT; unit_type++) {
+  for (unit_type = 0; unit_type < unit_type_count; unit_type++) {
     if (from_file == 0) {
       if (rules_unit_count <= unit_type) break;
       row = &rules_units[unit_type];
@@ -1166,7 +1166,9 @@ void __cdecl rules_load_units(int keep_names)
       snprintf(key,sizeof key,"rules.unit.%d",unit_type);
       name_id = rules_read_name(key,0xf);
       unit_types[unit_type].name = name_id;
-      prefs_main_menu_choice_block.unit_type_name_ptrs[unit_type] = minimap_window_block.strpool_last_string;
+      if (unit_type < 76) {  /* (lab) all it has room for */
+        prefs_main_menu_choice_block.unit_type_name_ptrs[unit_type] = minimap_window_block.strpool_last_string;
+      }
     }
     else {
       text_next_token();
@@ -1206,7 +1208,7 @@ void __cdecl rules_load_units(int keep_names)
       error_report(0xfffffffa,3,textbuf.buf,unit_type,0);
     }
   }
-  for (; unit_type < UNIT_TYPE_COUNT; unit_type++) {
+  for (; unit_type < unit_type_count; unit_type++) {
     if (keep_names == 0) {
       _sprintf(((i8 *)&text_parse.token_buf),str_unit_d,unit_type + 1);
       name_id = strpool_add_padded((const char *)&text_parse.token_buf,0xf);
@@ -2818,7 +2820,7 @@ void __cdecl civ_update_power_ranks(void)
            (uint)civs[civ].num_advances * 3 + civs[civ].total_city_size * 8 +
            (civs[civ].gold >> 5);
       military_power = 0;
-      for (unit_type = 0; unit_type < UNIT_TYPE_COUNT; unit_type++) {
+      for (unit_type = 0; unit_type < unit_type_count; unit_type++) {
         if ((char)unit_types[unit_type].role < 5) {
           if (unit_types[unit_type].domain == DOMAIN_LAND) {
             hp_factor = ((char)unit_types[unit_type].hit_points + 1 +
@@ -4504,7 +4506,7 @@ static void civ_create_reset_civ(iptr civ,int *continent_city_counts)
   if (game.turn != 0) {
     civ_create_grant_advances(civ);
   }
-  for (leader2 = 0; leader2 < 0x3e; leader2++) {
+  for (leader2 = 0; leader2 < unit_type_count; leader2++) {
     *(i8 *)&civs[civ].units_active[leader2] = 0;
     *(i8 *)&civs[civ].units_in_production[leader2] = 0;
     *(i8 *)&civs[civ].units_lost[leader2] = 0;
@@ -4894,7 +4896,7 @@ void __cdecl civ_leonardo_upgrade(int civ)
   
   result = civ_has_wonder(civ,WONDER_LEONARDO);
   if (result != 0) {
-    for (unit_type2 = 0; unit_type2 < UNIT_TYPE_COUNT; unit_type2++) {
+    for (unit_type2 = 0; unit_type2 < unit_type_count; unit_type2++) {
       notified[unit_type2] = '\0';
     }
     for (unit = 0; unit < game.num_units; unit++) {
@@ -4908,7 +4910,7 @@ void __cdecl civ_leonardo_upgrade(int civ)
         }
         if ((-1 < upgrade_advance) && (result = civ_has_advance(civ,upgrade_advance), result != 0)) {
           unit_type3 = -1;
-          for (unit_type2 = 0; unit_type2 < UNIT_TYPE_COUNT; unit_type2++) {
+          for (unit_type2 = 0; unit_type2 < unit_type_count; unit_type2++) {
             if (((unit_types[unit_type2].prerequisite == upgrade_advance) && (tot_may_build(civ,unit_type2) != 0) &&
                 (unit_types[units[unit].type].role == unit_types[unit_type2].role)) &&
                ((char)unit_types[units[unit].type].hold <= (char)unit_types[unit_type2].hold)) {
@@ -5134,7 +5136,7 @@ static void civ_advance_announce(uptr civ,iptr advance,iptr civ2,Dialog &dialog2
                            &line_width);
       }
     }
-    for (unit_type = 0; unit_type < UNIT_TYPE_COUNT; unit_type++) {
+    for (unit_type = 0; unit_type < unit_type_count; unit_type++) {
       if (unit_types[unit_type].prerequisite == advance) {
         text_list_append_wrapped(&dialog2,unit_types[unit_type].name,&list_count,
                            &line_width);
@@ -5399,7 +5401,7 @@ i32 __cdecl civ_can_build_unit(int civ,int city,int unit_type)
     if (((1 << ((byte)civ & 0x1f) & (uint)game.human_players) == 0) &&
        (((int)(uint)cosmic.road_move_mult < (int)(char)unit_types[unit_type].move &&
         (unit_types[unit_type].domain == DOMAIN_LAND)))) {
-      for (unit_type2 = 0; unit_type2 < UNIT_TYPE_COUNT; unit_type2++) {
+      for (unit_type2 = 0; unit_type2 < unit_type_count; unit_type2++) {
         if (((((unit_type2 != unit_type) && (tot_may_build(civ,unit_type2) != 0) && (unit_types[unit_type2].role == unit_types[unit_type].role)) &&
              (unit_types[unit_type2].domain == unit_types[unit_type].domain)) &&
             (((int)(uint)cosmic.road_move_mult < (int)(char)unit_types[unit_type2].move &&
@@ -5600,7 +5602,7 @@ static void research_goal_add_options(iptr civ,int exclude_current,int mode,Dial
       dialog2.set_list_indent(0x4b,0);
       dialog2.set_option_draw_fn((DialogOptionDrawFn)research_option_draw_unit);
     }
-    for (unit_type = 0; unit_type < UNIT_TYPE_COUNT; unit_type++) {
+    for (unit_type = 0; unit_type < unit_type_count; unit_type++) {
       advance = (iptr)unit_types[unit_type].prerequisite;
       if (((-1 < advance) && (known = civ_has_advance(civ,advance), known == 0)) &&
          ((exclude_current == 0 || (civs[civ].researching != advance)))) {
@@ -5862,7 +5864,7 @@ int __cdecl civ_choose_research_dialog(int civ,int forced)
         text_set_string_arg(0,(const char *)&textbuf.buf);
         hint_kind = 0;
         count = 0;
-        for (unit_type = 0; unit_type < UNIT_TYPE_COUNT; unit_type++) {
+        for (unit_type = 0; unit_type < unit_type_count; unit_type++) {
           if ((unit_types[unit_type].prerequisite == advance2) && (count < 5)) {
             hint_items[count] = unit_type;
             count++;
@@ -6358,7 +6360,7 @@ void __cdecl rules_apply_double_moves(void)
   if (((game.multiplayer == '\0') || (mp_doubles.moves == 0)) || (double_moves_applied != 0)) {
     if (((game.multiplayer != '\0') && (mp_doubles.moves == 0)) && (double_moves_applied == 1)) {
       double_moves_applied = 0;
-      for (unit_type = 0; unit_type < UNIT_TYPE_COUNT; unit_type++) {
+      for (unit_type = 0; unit_type < unit_type_count; unit_type++) {
         if (unit_types[unit_type].domain == DOMAIN_LAND) {
           unit_types[unit_type].move = (char)unit_types[unit_type].move / 2;
         }
@@ -6368,7 +6370,7 @@ void __cdecl rules_apply_double_moves(void)
   }
   else {
     double_moves_applied = 1;
-    for (unit_type = 0; unit_type < UNIT_TYPE_COUNT; unit_type++) {
+    for (unit_type = 0; unit_type < unit_type_count; unit_type++) {
       if (unit_types[unit_type].domain == DOMAIN_LAND) {
         unit_types[unit_type].move = unit_types[unit_type].move * 2;
       }
@@ -6423,7 +6425,7 @@ void __cdecl civ_eliminate(int civ,i32 kill_units,i32 recreate)
                   civs[civ].num_military_units--;
                 }
                 if (*(char *)&civs[civ].units_active[units[unit].type] != '\0') {
-                  count_ptr = (char *)(units[unit].type + (iptr)((u8 *)&civs + 216) + civ * 0x594);
+                  count_ptr = (char *)&civs[civ].units_active[units[unit].type];
                   *count_ptr = *count_ptr - 1;
                 }
                 if (civ_unit_counts_block.civ_unit_totals[civ] != 0) {

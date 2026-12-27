@@ -163,7 +163,7 @@ int extras_test_autoplay(int civ)
         int units = 0, lost = 0;
         if (!(game.civs_alive & 1 << c))
             continue;
-        for (t = 0; t < 62; t++) {
+        for (t = 0; t < unit_type_count; t++) {
             units += civs[c].units_active[t];
             lost += civs[c].units_lost[t];
         }

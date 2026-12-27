@@ -3825,11 +3825,11 @@ city_change_draw_option_icon(i32 dialog,DibSurface *surface,int option,byte flag
   unit_type = -1;
   improvement = -1;
   zoom2 = 0xfffffffe;
-  if (option < 0x3e) {
+  if (option < unit_type_count) {
     unit_type = option;
   }
   else {
-    improvement = option - 0x3e;
+    improvement = option - unit_type_count;
   }
   draw_x = x;
   if ((flags & 1) != 0) {
@@ -3945,7 +3945,7 @@ static void city_button_change_add_options(int city2,int &option_count2,iptr cur
   int wonder;
 
   option_count2 = 0;
-  for (unit_type = 0; unit_type < UNIT_TYPE_COUNT; unit_type++) {
+  for (unit_type = 0; unit_type < unit_type_count; unit_type++) {
     city3 = unit_type;
     city4 = ((CityWindow *)((i8 *)&city_wnd.window))->get_city();
     city = civ_can_build_unit(city2,city4,city3);
@@ -4012,9 +4012,9 @@ static void city_button_change_add_options(int city2,int &option_count2,iptr cur
         text_append(EXTRAS_ICON_S "g");
       }
       text_append_rparen();
-      change_dialog.add_option((const char *)&textbuf.buf,improvement + 0x3e,0);
+      change_dialog.add_option((const char *)&textbuf.buf,improvement + unit_type_count,0);
       if (-current_build == improvement) {
-        change_dialog.set_default_choice(improvement + 0x3e);
+        change_dialog.set_default_choice(improvement + unit_type_count);
       }
       option_count2++;
     }
@@ -4042,7 +4042,7 @@ static void city_button_change_add_options(int city2,int &option_count2,iptr cur
       text_append_rparen();
       change_dialog.add_option((const char *)&textbuf.buf,wonder + 0x65,0);
       if (-current_build == improvement) {
-        change_dialog.set_default_choice(improvement + 0x3e);
+        change_dialog.set_default_choice(improvement + unit_type_count);
       }
       option_count2++;
     }
@@ -4146,11 +4146,11 @@ void __cdecl city_button_change(i32 control_id)
           city = ((CityWindow *)((i8 *)&city_wnd.window))->get_city();
           cities[city].flags = cities[city].flags & ~(CITYF_AUTOBUILD | CITYF_AUTO_UNITS_ONLY | CITYF_AUTO_IMPROVEMENTS_ONLY);
           if (change_dialog.result_extra == 0) {
-            if (unit_type3 < UNIT_TYPE_COUNT) {
+            if (unit_type3 < unit_type_count) {
               unit_type2 = unit_type3;
             }
             else {
-              unit_type2 = -(unit_type3 - 0x3e);
+              unit_type2 = -(unit_type3 - unit_type_count);
             }
             city3 = unit_type2;
             city4 = ((CityWindow *)((i8 *)&city_wnd.window))->get_city();
@@ -4183,7 +4183,7 @@ void __cdecl city_button_change(i32 control_id)
               city = ((CityWindow *)((i8 *)&city_wnd.window))->get_city();
               if (-1 < cities[city].building) {
                 city = ((CityWindow *)((i8 *)&city_wnd.window))->get_city();
-                build_count = (char *)(cities[city].building + (iptr)((u8 *)&civs + 340) + city2 * 0x594);
+                build_count = (char *)&civs[city2].units_in_production[cities[city].building];
                 *build_count = *build_count - 1;
               }
               city = ((CityWindow *)((i8 *)&city_wnd.window))->get_city();
@@ -4191,7 +4191,7 @@ void __cdecl city_button_change(i32 control_id)
               city = ((CityWindow *)((i8 *)&city_wnd.window))->get_city();
               if (-1 < cities[city].building) {
                 city = ((CityWindow *)((i8 *)&city_wnd.window))->get_city();
-                build_count = (char *)(cities[city].building + (iptr)((u8 *)&civs + 340) + city2 * 0x594);
+                build_count = (char *)&civs[city2].units_in_production[cities[city].building];
                 *build_count = *build_count + 1;
               }
               city2 = ((CityWindow *)((i8 *)&city_wnd.window))->get_city();
@@ -4229,7 +4229,7 @@ void __cdecl city_button_change(i32 control_id)
           }
           else if (change_dialog.result_extra != 2) {
             if (change_dialog.result_extra == 3) {
-              if (unit_type3 < UNIT_TYPE_COUNT) {
+              if (unit_type3 < unit_type_count) {
                 city2 = ((CityWindow *)((i8 *)&city_wnd.window))->get_city();
                 city2 = (int)cities[city2].y;
                 city7 = ((CityWindow *)((i8 *)&city_wnd.window))->get_city();
@@ -4239,7 +4239,7 @@ void __cdecl city_button_change(i32 control_id)
                 city2 = unit_type3;
               }
               else {
-                city2 = unit_type3 - 0x3e;
+                city2 = unit_type3 - unit_type_count;
                 if (city2 < 0x23) {
                   on = 1;
                   unit_type3 = city2;
@@ -4269,12 +4269,12 @@ void __cdecl city_button_change(i32 control_id)
             }
           }
           else {
-            if (unit_type3 < UNIT_TYPE_COUNT) {
+            if (unit_type3 < unit_type_count) {
               ((PediaWindow *)((i8 *)&pedia_wnd.window))->show_unit_modal(unit_type3);
               current_build = unit_type3;
             }
             else {
-              unit_type3 -= 0x3e;
+              unit_type3 -= unit_type_count;
               ((PediaWindow *)((i8 *)&pedia_wnd.window))->show_improvement_modal(unit_type3);
               current_build = -unit_type3;
             }

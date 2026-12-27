@@ -637,7 +637,7 @@ void __cdecl defense_minister_draw(void)
       row_index = 0;
       advisor_state.first_row = y;
       row_y = list_top;
-      for (unit_type = 0; unit_type < UNIT_TYPE_COUNT; unit_type++) {
+      for (unit_type = 0; unit_type < unit_type_count; unit_type++) {
         next_row = row_index;
         if (((type_listed[unit_type] != '\0') && (next_row = row_index + 1, y <= (int)row_index)) &&
            ((int)row_index < y + rows_per_page)) {
@@ -5297,7 +5297,7 @@ i32 __cdecl council_military_advice(int civ,i32 era)
       if (has != 0) {
         air_strength[civ2]++;
       }
-      for (unit_type = 0; unit_type < UNIT_TYPE_COUNT; unit_type++) {
+      for (unit_type = 0; unit_type < unit_type_count; unit_type++) {
         has = civ_has_advance(civ2,unit_types[unit_type].prerequisite);
         if (has != 0) {
           if (unit_types[unit_type].domain == DOMAIN_SEA) {

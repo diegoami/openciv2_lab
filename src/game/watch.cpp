@@ -32,12 +32,23 @@ static int in_menu;                     /* a menu's command runs: its boxes are 
 static DWORD civ_since;                 /* when the civ's turn began to be shown */
 static int spent;                       /* milliseconds of its share used */
 
+static int begins;
+
 void watch_init(void)
 {
+    const char *file = getenv("CIV2_START");
     watch_env = getenv("CIV2_WATCH");
     if (watch_env && (!*watch_env || !strcmp(watch_env, "0")))
         watch_env = 0;
     watching = watch_env != 0;
+    begins = watching && file && 4 < strlen(file) && !strcasecmp(file + strlen(file) - 4, ".scn");
+}
+
+int watch_begins(void)
+{
+    int now = begins;
+    begins = 0;
+    return now;
 }
 
 int watch_on(void) { return watching && game.multiplayer == 0; }
@@ -149,7 +160,7 @@ static void log_round(void)
                 citizens += cities[city].size;
             }
         }
-        for (type = units_now = lost = 0; type < UNIT_TYPE_COUNT; type++) {
+        for (type = units_now = lost = 0; type < unit_type_count; type++) {
             units_now += civs[civ].units_active[type];
             lost += civs[civ].units_lost[type];
         }

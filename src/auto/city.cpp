@@ -1,6 +1,7 @@
 /* The game, cities: growth, production, happiness, the city window and city view: functions translated from the original
  * (tools/gen_c.py, now edited directly), in address order. */
 #include "auto_common.h"
+#include "tot_events.h"
 #include "tot.h"
 #include "watch.h"
 #include "lang.h"
@@ -1093,7 +1094,7 @@ uptr __cdecl city_create(int x,int y,int civ)
     cities[city].specialists = 0;
     cities[city].building = UNIT_SETTLERS;
     best_score = 0;
-    for (unit_type = 2; unit_type < UNIT_TYPE_COUNT; unit_type++) {
+    for (unit_type = 2; unit_type < unit_type_count; unit_type++) {
       if ((unit_types[unit_type].role == ROLE_DEFEND) &&
          (can_build = civ_can_build_unit(civ,city,unit_type), can_build != 0)) {
         score = ((int)(char)unit_types[unit_type].defense << 3) /
@@ -1107,7 +1108,7 @@ uptr __cdecl city_create(int x,int y,int civ)
         }
       }
     }
-    build_count = (char *)(cities[city].building + (iptr)((u8 *)&civs + 340) + civ * 0x594);
+    build_count = (char *)&civs[civ].units_in_production[cities[city].building];
     *build_count = *build_count + 1;
     cities[city].food_box = 0;
     cities[city].shield_box = 0;
@@ -1341,6 +1342,9 @@ void __cdecl city_delete(uptr city,i32 from_network)
               unit--;
               if (unit < 0) {
                 cities[city].id = 0;
+                if (tot_events_on() != 0) {  /* (lab) */
+                  tot_events_city_destroyed((int)city,(int)civ);
+                }
                 if ((int)game.num_cities - 1U == city) {
                   game.num_cities--;
                 }
@@ -1491,7 +1495,7 @@ void __cdecl city_set_production(int city,int production)
   civ2 = cities[city].owner;
   civ = (int)(char)civ2;
   if ((-1 < cities[city].building) && (cities[city].building < '>')) {
-    build_counter = (char *)(cities[city].building + (iptr)((u8 *)&civs + 340) + civ * 0x594);
+    build_counter = (char *)&civs[civ].units_in_production[cities[city].building];
     *build_counter = *build_counter - 1;
   }
   if (0x62 < production) {
@@ -1632,7 +1636,7 @@ void __cdecl city_set_production(int city,int production)
     }
   }
   if ((-1 < cities[city].building) && (cities[city].building < '>')) {
-    build_counter = (char *)(cities[city].building + (iptr)((u8 *)&civs + 340) + civ * 0x594);
+    build_counter = (char *)&civs[civ].units_in_production[cities[city].building];
     *build_counter = *build_counter + 1;
   }
   return;
@@ -2045,9 +2049,9 @@ void __cdecl city_incite_transfer(int city,int civ,i32 reason)
           ((y == 0 ||
            (ok = tile_city_owner(units[unit].x,units[unit].y), ok < 0))))))
       {
-        unit_counter = (char *)(units[unit].type + (iptr)((u8 *)&civs + 216) + civ2 * 0x594);
+        unit_counter = (char *)&civs[civ2].units_active[units[unit].type];
         *unit_counter = *unit_counter - 1;
-        unit_counter = (char *)(units[unit].type + (iptr)((u8 *)&civs + 216) + civ * 0x594);
+        unit_counter = (char *)&civs[civ].units_active[units[unit].type];
         *unit_counter = *unit_counter + 1;
         units[unit].owner = (byte)civ;
         units[unit].home_city = (i8)city;
@@ -4945,7 +4949,7 @@ static void city_capture_aftermath_rehome_units(uptr city,iptr civ,int x2,int y,
         cities[city].building = units[unit].type;
       }
     }
-    build_count = (char *)(cities[city].building + (iptr)((u8 *)&civs + 340) + civ * 0x594);
+    build_count = (char *)&civs[civ].units_in_production[cities[city].building];
     *build_count = *build_count + 1;
     city_set_production(city,99);
   }
@@ -4967,7 +4971,7 @@ static void city_capture_aftermath_rehome_units(uptr city,iptr civ,int x2,int y,
     if (improvement2 == IMP_NOTHING) {
       cities[city].building = UNIT_SETTLERS;
       best_score = 0;
-      for (unit_type = 0x3e; -1 < unit_type; unit_type--) {
+      for (unit_type = unit_type_count; -1 < unit_type; unit_type--) {
         if ((unit_types[unit_type].role == ROLE_DEFEND) &&
            (improvement2 = civ_can_build_unit(civ,city,unit_type), improvement2 != IMP_NOTHING)) {
           score = ((int)(char)unit_types[unit_type].defense << 3) /
@@ -5266,7 +5270,7 @@ void __cdecl city_capture_aftermath(uptr city,int civ,int capture_mode)
   cities[city].shield_box = 0;
   cities[city].flags = cities[city].flags & 0xffffffc4;
   if (-1 < cities[city].building) {
-    build_count = (char *)(cities[city].building + (iptr)((u8 *)&civs + 340) + civ2 * 0x594);
+    build_count = (char *)&civs[civ2].units_in_production[cities[city].building];
     *build_count = *build_count - 1;
   }
   if (was_founder == 0) {

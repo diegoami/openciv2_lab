@@ -2,6 +2,7 @@
  * (tools/gen_c.py, now edited directly), in address order. */
 #include "auto_common.h"
 #include "tot.h"
+#include "tot_events.h"
 #include "watch.h"
 
 /* 0048308f auto */
@@ -428,7 +429,7 @@ static void events_reset_keep_block(ScenarioEvents *events,uint pool_size)
   MemBlock *pool;
 
   pool = (MemBlock *)events->events_string_pool;
-  if (pool->owns_handle == MEMBLOCK_WIDE || (char)pool->owns_handle == '\0' || pool->mem_handle == 0 || pool->capacity != (pool_size & 0xffff)) {
+  if ((char)pool->owns_handle == '\0' || pool->mem_handle == 0 || pool->capacity != (pool_size & 0xffff)) {
     events->reset(pool_size);
     return;
   }
@@ -449,9 +450,9 @@ void __cdecl events_compact(void)
 {
   ScenarioEvents temp_events(50000);
   
-  temp_events.reset(tot.event_heap);
+  temp_events.reset(50000);
   events_copy(&temp_events,(ScenarioEvents *)&unit_types_block.scenario_events);
-  events_reset_keep_block((ScenarioEvents *)&unit_types_block.scenario_events,tot.event_heap);
+  events_reset_keep_block((ScenarioEvents *)&unit_types_block.scenario_events,50000);
   events_copy((ScenarioEvents *)&unit_types_block.scenario_events,&temp_events);
   return;
 }
@@ -559,7 +560,7 @@ i32 __cdecl events_parse_unit_type(const char *name2)
     result = 0xfffffffe;
   }
   else {
-    for (unit_type = 0; unit_type < UNIT_TYPE_COUNT; unit_type++) {
+    for (unit_type = 0; unit_type < unit_type_count; unit_type++) {
       _Str2 = label_string(unit_types[unit_type].name);
       cmp = __strcmpi((char *)name2,_Str2);
       if (cmp == 0) {
@@ -1048,7 +1049,7 @@ int ScenarioEvents::action_move_unit(ScenarioEvent *event)
             return moved;
           }
         } while ((((units[unit].id == 0) ||
-                  ((((event->move_unit_type != (bugfix_state(23) ? (iptr)units[unit].type : unit) &&  /* B23: the unit's type, not its slot (docs/BUGS.md) */
+                  ((((event->move_unit_type != ((bugfix_state(23) || tot.active) ? (iptr)units[unit].type : unit) &&  /* B23: the unit's type, not its slot (docs/BUGS.md) */
                      (event->move_unit_type != -2)) ||
                     (units[unit].owner != civ)) ||
                    (('b' < (char)unit_types[units[unit].type].attack ||
@@ -1102,7 +1103,7 @@ int ScenarioEvents::action_change_terrain(ScenarioEvent *event)
   for (x2 = rect_x[0]; x2 <= rect_x[1]; x2++) {
     for (y2 = rect_y[0]; y2 <= rect_y[3]; y2++) {
       in_bounds = map_in_bounds(x2,y2);
-      if (in_bounds != 0) {
+      if ((in_bounds != 0) && ((tot_terrain_exceptions >> tile_terrain(x2,y2) & 1) == 0)) {  /* (lab) ExceptionMask */
         city2 = city_at(x2,y2);
         if (-1 < (int)city2) {
           city_delete(city2,0);
@@ -1117,7 +1118,7 @@ int ScenarioEvents::action_change_terrain(ScenarioEvent *event)
   for (x2 = rect_x[0]; x2 <= rect_x[1]; x2++) {
     for (y2 = rect_y[0]; y2 <= rect_y[3]; y2++) {
       in_bounds2 = map_in_bounds(x2,y2);
-      if (in_bounds2 != 0) {
+      if ((in_bounds2 != 0) && ((tot_terrain_exceptions >> tile_terrain(x2,y2) & 1) == 0)) {
         terrain = (i8 *)tile_at(x2,y2);
         *terrain = (i8)event->terrain_type;
         tile = tile_at(x2,y2);
@@ -1177,6 +1178,10 @@ i32 ScenarioEvents::check_turn(int turn)
   i32 triggered;
   ScenarioEvent *event;
   
+  if (tot_events_on() != 0) {  /* (lab) all that a turn begins with; its events are not in this list */
+    tot_events_turn(turn);
+    return 1;
+  }
   triggered = 0;
   event = event_list;
   if (event == (ScenarioEvent *)0x0) {
@@ -1300,6 +1305,10 @@ i32 ScenarioEvents::check_scenario_loaded()
   i32 triggered;
   ScenarioEvent *event;
   
+  if (tot_events_on() != 0) {  /* (lab) */
+    tot_events_scenario_loaded();
+    return 1;
+  }
   triggered = 0;
   event = event_list;
   if (event == (ScenarioEvent *)0x0) {
@@ -1323,9 +1332,11 @@ i32 ScenarioEvents::check_unit_killed(int unit_type,int attacker_civ,int defende
 {
   i32 triggered;
   ScenarioEvent *event;
-  i32 any_who;
-  i32 any_whom;
   
+  if (tot_events_on() != 0) {  /* (lab) */
+    tot_events_unit_killed(unit_type,attacker_civ,defender_civ);
+    return 1;
+  }
   triggered = 0;
   event = event_list;
   if (event == (ScenarioEvent *)0x0) {
@@ -1337,8 +1348,6 @@ i32 ScenarioEvents::check_unit_killed(int unit_type,int attacker_civ,int defende
           ((event->whom_civ == defender_civ || (event->whom_civ == -2)))) &&
          ((event->who_civ == attacker_civ || (event->who_civ == -2)))) {
         triggered = 1;
-        any_who = event->who_civ;
-        any_whom = event->whom_civ;
         if (event->who_civ == -2) {
           event->who_civ = attacker_civ;
         }
@@ -1346,10 +1355,6 @@ i32 ScenarioEvents::check_unit_killed(int unit_type,int attacker_civ,int defende
           event->whom_civ = defender_civ;
         }
         run_actions(event);
-        if (tot.active != 0) {  /* (lab) ANYBODY stays anybody in ToT (its evidence S02) */
-          event->who_civ = any_who;
-          event->whom_civ = any_whom;
-        }
       }
       event = event->next;
     } while (event != (ScenarioEvent *)0x0);
@@ -1365,6 +1370,9 @@ i32 ScenarioEvents::check_negotiation(int talker_civ,int listener_civ)
   bool talker_match;
   bool listener_match;
   
+  if (tot_events_on() != 0) {  /* (lab) */
+    return tot_events_may_talk(talker_civ,listener_civ);
+  }
   for (event = event_list; ; event = event->next) {
     if (event == (ScenarioEvent *)0x0) {
       return 1;
@@ -1434,6 +1442,9 @@ i32 ScenarioEvents::check_no_schism(int civ)
   i32 result;
   ScenarioEvent *event;
   
+  if (tot_events_on() != 0) {  /* (lab) */
+    return tot_events_schism(civ);
+  }
   triggered = false;
   event = event_list;
   if (event == (ScenarioEvent *)0x0) {
@@ -1464,9 +1475,11 @@ i32 ScenarioEvents::check_city_taken(const char *city_name,int attacker_civ,int 
   int cmp;
   i32 triggered;
   ScenarioEvent *event;
-  i32 any_who;
-  i32 any_whom;
   
+  if (tot_events_on() != 0) {  /* (lab) */
+    tot_events_city_taken(city_name,attacker_civ,defender_civ);
+    return 1;
+  }
   triggered = 0;
   event = event_list;
   if (event == (ScenarioEvent *)0x0) {
@@ -1477,8 +1490,6 @@ i32 ScenarioEvents::check_city_taken(const char *city_name,int attacker_civ,int 
       if ((((event->trigger == 2) && (cmp = __strcmpi(event->city_name,(char *)city_name), cmp == 0))
           && ((event->who_civ == attacker_civ || (event->who_civ == -2)))) &&
          ((event->whom_civ == defender_civ || (event->whom_civ == -2)))) {
-        any_who = event->who_civ;
-        any_whom = event->whom_civ;
         if (event->who_civ == -2) {
           event->who_civ = attacker_civ;
         }
@@ -1487,10 +1498,6 @@ i32 ScenarioEvents::check_city_taken(const char *city_name,int attacker_civ,int 
         }
         triggered = 1;
         run_actions(event);
-        if (tot.active != 0) {  /* (lab) ANYBODY stays anybody in ToT (its evidence S02) */
-          event->who_civ = any_who;
-          event->whom_civ = any_whom;
-        }
       }
       event = event->next;
     } while (event != (ScenarioEvent *)0x0);
@@ -1505,9 +1512,6 @@ i32 ScenarioEvents::run_actions(ScenarioEvent *event)
   i32 result;
   
   if (((event->actions_bytes[0] & 0x40) == 0) || ((event->actions_bytes[1] & 0x20) == 0)) {
-    if ((tot.active != 0) && ((event->actions_bytes[0] & 0x40) != 0)) {
-      event->actions = event->actions | 0x2000;  /* (lab) ToT 0x4d3ae8: done before its actions, not after */
-    }
     if ((event->actions_bytes[0] & 0x10) != 0) {
       action_play_wave(event);
     }

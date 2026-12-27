@@ -76,9 +76,7 @@ void tot_load_rules(void)
     tot.no_stack_kills = 0;
     tot.attack_loss = tot.capture_loss = 1;
     tot.closed_terrain = 0;
-    /* (an event is another length here than in ToT, so the size its rules give is only the least) */
-    tot.event_heap = tot.active ? 1000000 : 50000;
-    for (i = 0; i < UNIT_TYPE_COUNT; i++) {
+    for (i = 0; i < unit_type_count; i++) {
         tot.may_build[i] = 0xff;
         tot.unit_flags[i] = 0;
     }
@@ -109,10 +107,8 @@ void tot_load_rules(void)
                 tot.attack_loss = field(line, 1);
             else if (!strncasecmp(line, "CityPopulationLossCapture", 25) && 0 <= field(line, 1))
                 tot.capture_loss = field(line, 1);
-            else if (!strncasecmp(line, "EventHeapSize", 13) && tot.event_heap < field(line, 1) && field(line, 1) <= 4000000)
-                tot.event_heap = field(line, 1);
         }
-        else if (section == ADVANCED && row < UNIT_TYPE_COUNT) {
+        else if (section == ADVANCED && row < unit_type_count) {
             tot.may_build[row] = (u8)binary_field(line, 0);
             tot.unit_flags[row] = binary_field(line, 6);
         }

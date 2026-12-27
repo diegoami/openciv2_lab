@@ -117,8 +117,8 @@ struct road_sprites_block {
         };
         Sprite roads_and_railroads[2][9];  /* 00642710 */
     };
-    i32 unit_shield_y_offsets[64];  /* 00642b48 */
-    i32 unit_shield_x_offsets[64];  /* 00642c48 */
+    ByType<i32, 64> unit_shield_y_offsets;  /* 00642b48 */
+    ByType<i32, 64> unit_shield_x_offsets;  /* 00642c48 */
     Sprite citizen_sprites[4][11];  /* 00642d48: by era */
     Sprite civ_portrait_sprites[8];  /* 00643798 */
     i32 city_size_box_x_offsets[48];  /* 00643978 */

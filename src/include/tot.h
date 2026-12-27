@@ -11,14 +11,13 @@
 struct TotState {
     int active;             /* the game open is a ToT scenario's, or lies in the folder of one */
     int tall_units;         /* unit_sprites are ToT's, 64 x 64: 16 pixels higher than MGE's */
-    u8 may_build[80];       /* @UNITS_ADVANCED A: a bit for each civ that can build the type */
-    int unit_flags[80];     /* ... G */
+    u8 may_build[TOT_UNIT_TYPES + 1];       /* @UNITS_ADVANCED A: a bit for each civ that can build the type */
+    int unit_flags[TOT_UNIT_TYPES + 1];     /* ... G */
     int closed_terrain;     /* a bit for each @TERRAIN row nobody walks on */
     int no_stack_kills;     /* ToTPP: a beaten defender dies alone */
     int attack_loss;        /* ToTPP: citizens a city loses with a defender, and when taken */
     int capture_loss;
     int grounds;            /* the kinds of ground: 11, or ToTPP's 16, each with three rows of @TERRAIN */
-    int event_heap;         /* bytes for the scenario's events */
     int civ_primary[8], civ_mid[8], civ_secondary[8];   /* the civs' colours in ToT's CITIES.BMP */
 };
 extern TotState tot;
@@ -83,6 +82,11 @@ static inline int tot_record(int record)
 {
     return tot.grounds == TERRAIN_COUNT || record < TERRAIN_COUNT ? record : record / TERRAIN_COUNT * tot.grounds + record % TERRAIN_COUNT;
 }
+
+/* save_read_units_cities for a ToT game: MGE's form with ToT's unit types. */
+int tot_read_units_cities(FILE *file);
+/* The picture after those of the types, for the barbarians' leader. */
+static inline int tot_special_unit(void) { return unit_type_count < 80 ? 80 : unit_type_count; }
 
 /* What RULES.TXT has only in ToT; after @COSMIC was read, whose
    cosmic.road_move_mult it may raise.  In MGE's games: their own values. */

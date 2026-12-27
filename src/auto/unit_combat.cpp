@@ -178,7 +178,7 @@ void __cdecl unit_kill_in_combat(int unit,int unit2,int x,int y)
   char *lost_count_ptr;
   
   if (*(char *)&civs[units[unit].owner].units_lost[units[unit].type] != -1) {
-    lost_count_ptr = (char *)(units[unit].type + (iptr)((u8 *)&civs + 278) + units[unit].owner * 0x594);
+    lost_count_ptr = (char *)&civs[units[unit].owner].units_lost[units[unit].type];
     *lost_count_ptr = *lost_count_ptr + 1;
   }
   if ((units[unit].owner == human_civ[0]) || (game.multiplayer < 3)) {

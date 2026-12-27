@@ -2996,7 +2996,7 @@ void __cdecl parley_describe_units(ParleyOfferItem *items)
 {
   iptr unit;
   iptr label;
-  int type_counts[62];
+  int type_counts[TOT_UNIT_TYPES];
   int listed;
   iptr unit_ids;
   iptr unit_type;
@@ -3004,7 +3004,7 @@ void __cdecl parley_describe_units(ParleyOfferItem *items)
   int unit_count;
   char count_text[16];
   
-  for (unit_type = 0; unit_type < UNIT_TYPE_COUNT; unit_type++) {
+  for (unit_type = 0; unit_type < unit_type_count; unit_type++) {
     type_counts[unit_type] = 0;
   }
   unit_count = items->value;
@@ -3020,7 +3020,7 @@ void __cdecl parley_describe_units(ParleyOfferItem *items)
     }
   }
   listed = 0;
-  for (unit_type = 0; unit_type < UNIT_TYPE_COUNT; unit_type++) {
+  for (unit_type = 0; unit_type < unit_type_count; unit_type++) {
     if (type_counts[unit_type] != 0) {
       parley_desc_append(label_string(unit_types[unit_type].name));
       parley_desc_append((const char *)((i8 *)&parley_units_open_paren_str));
@@ -3572,9 +3572,9 @@ void __cdecl parley_cede_city(uptr city,int civ)
       }
       else if ((cities[city].x == units[unit].x) && (cities[city].y == units[unit].y))
       {
-        count_ptr = (char *)(units[unit].type + (iptr)((u8 *)&civs + 216) + civ * 0x594);
+        count_ptr = (char *)&civs[civ].units_active[units[unit].type];
         *count_ptr = *count_ptr + 1;
-        count_ptr = (char *)(units[unit].type + (iptr)((u8 *)&civs + 216) + civ2 * 0x594);
+        count_ptr = (char *)&civs[civ2].units_active[units[unit].type];
         *count_ptr = *count_ptr - 1;
         units[unit].owner = (byte)civ;
         units[unit].home_city = -1;
@@ -3615,7 +3615,7 @@ void __cdecl parley_cede_city(uptr city,int civ)
   /* (y2: 0 if the new owner cannot build the city's production) */
   if (y2 == 0) {
     cities[city].building = UNIT_SETTLERS;
-    for (unit_type = 0x3e; -1 < unit_type; unit_type--) {
+    for (unit_type = unit_type_count; -1 < unit_type; unit_type--) {
       if ((unit_types[unit_type].role == ROLE_DEFEND) &&
          (y2 = civ_can_build_unit(civ,city,unit_type), y2 != 0)) {
         defense_ratio = ((int)(char)unit_types[unit_type].defense << 3) /
@@ -3705,9 +3705,9 @@ void __cdecl parley_transfer_units(int civ,ParleyOfferItem *items)
       }
       result = parley_find_unit_drop_tile(unit,&x2,&y2,civ,0);
       if (result != 0) {
-        count_ptr = (char *)(units[unit].type + (iptr)((u8 *)&civs + 216) + civ * 0x594);
+        count_ptr = (char *)&civs[civ].units_active[units[unit].type];
         *count_ptr = *count_ptr + 1;
-        count_ptr = (char *)(units[unit].type + (iptr)((u8 *)&civs + 216) + civ2 * 0x594);
+        count_ptr = (char *)&civs[civ2].units_active[units[unit].type];
         *count_ptr = *count_ptr - 1;
         units[unit].owner = (i8)civ;
         units[unit].home_city = -1;

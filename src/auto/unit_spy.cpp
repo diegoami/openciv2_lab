@@ -1,6 +1,8 @@
 /* The game, units: diplomats and spies (their missions in cities, bribery, escape): functions translated from the original
  * (tools/gen_c.py, now edited directly), in address order. */
 #include "auto_common.h"
+#include "tot.h"
+#include "tot_events.h"
 #include "hd_game.h"
 
 /* 004c5fae auto */
@@ -1028,9 +1030,9 @@ static void unit_bribe_transfer(iptr unit,iptr civ,iptr civ2,int bribe_cost)
   i8 new_home;
   if ((game.multiplayer < 3) || (net.host_flag != '\0')) {
     civs[civ].gold -= bribe_cost;
-    unit_count_ptr = (char *)(units[unit].type + (iptr)((u8 *)&civs + 216) + civ2 * 0x594);
+    unit_count_ptr = (char *)&civs[civ2].units_active[units[unit].type];
     *unit_count_ptr = *unit_count_ptr - 1;
-    unit_count_ptr = (char *)(units[unit].type + (iptr)((u8 *)&civs + 216) + civ * 0x594);
+    unit_count_ptr = (char *)&civs[civ].units_active[units[unit].type];
     *unit_count_ptr = *unit_count_ptr + 1;
     civs[civ].subversion_count++;
     units[unit].owner = (byte)civ;
@@ -1121,6 +1123,9 @@ void __cdecl unit_bribe(int unit,int civ)
     return;
   }
   unit_bribe_transfer(unit,civ,civ2,bribe_cost);
+  if (tot_events_on() != 0) {  /* (lab) */
+    tot_events_unit_bribed((uint)units[unit].type,civ,civ2);
+  }
   if ((human_civ[0] == civ2) || (human_civ[0] == civ)) {
     snd_play_effect(SND_SPYSOUND,1,0,0);
   }

@@ -210,7 +210,7 @@ int __cdecl game_main_menu_loop(void)
     crt_strcpy(((i8 *)&main_frame_wnd_block.rules_txt_path),str_rules_4);
     prefs_load_civ2dat();
     setup_clear_start_positions();
-    ((ScenarioEvents *)((i8 *)&unit_types_block.scenario_events))->reset(tot.event_heap);
+    ((ScenarioEvents *)((i8 *)&unit_types_block.scenario_events))->reset(50000);
     for (civ = 0; civ < 8; civ++) {
       civ_refresh_ai_goals(civ);
       civ_reset_standing_goals(civ);
@@ -319,6 +319,10 @@ int __cdecl game_main_menu_loop(void)
         (*(byte *)&turn_loop.resume_civ) = (byte)(*(i8 *)&human_civ);
         game.multiplayer = '\0';
         game.human_players = (u8)(1 << ((byte)(*(i8 *)&human_civ) & 0x1f));
+        if (watch_begins() != 0) {  /* (lab) as Begin Scenario does: the first turn's events happen */
+          saved_turn.resume_new_game = 1;
+          turn_resume_new_game = 1;
+        }
       }
       else if (game_palette_block.event_dont_play_wonders != 0) {
         game.game_options = game.game_options & ~OPT_WONDER_MOVIES;
@@ -537,7 +541,7 @@ void __cdecl game_main(void)
         net.casualty_log_next[unit] = 0;
       }
       passwords_reset();
-      ((ScenarioEvents *)((i8 *)&unit_types_block.scenario_events))->reset(tot.event_heap);
+      ((ScenarioEvents *)((i8 *)&unit_types_block.scenario_events))->reset(50000);
       _memset(net_map_lock_slots_block.net_map_locks,-1,0xc0);
       for (unit = 0; unit < 0x800; unit++) {
         units[unit].id = 0;

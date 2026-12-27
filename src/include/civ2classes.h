@@ -1063,19 +1063,16 @@ static_assert(sizeof(NetGamelistView) == 0x178, "");
 typedef struct MemBlock {
     u8 block_id;                    /* 0x0 reported in errors */
     u8 owns_handle;                 /* 0x1 1 once memblock_init allocated the handle */
-    u16 used_high;                  /* (lab) 0x2 of a wide block (MEMBLOCK_WIDE): the bytes past 64 KB */
+    u8 pad_2[2];
     union { u32 field_4; u32 mem_handle; };
     union { u32 field_8; u32 base_ptr; };   /* locked address, 0 when unlocked */
     u16 used;                       /* 0xc bytes handed out */
     union { u16 field_e; u16 capacity; };
     u16 available;                  /* 0x10 bytes left */
-    u16 available_high;             /* (lab) 0x12 */
+    u8 pad_12[2];
     /* methods */
     MemBlock *construct();    /* 00428cb0 */
 } MemBlock;
-/* (lab) owns_handle of a block past 64 KB, which only a Test of Time game's
-   events ask for (tot.event_heap). */
-enum { MEMBLOCK_WIDE = 2 };
 #ifdef __cplusplus
 static_assert(sizeof(MemBlock) == 0x14, "");
 #endif

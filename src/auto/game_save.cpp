@@ -1,6 +1,7 @@
 /* The game, saving and loading: saved games, passwords, preferences: functions translated from the original
  * (tools/gen_c.py, now edited directly), in address order. */
 #include "auto_common.h"
+#include "tot_events.h"
 #include "tot.h"
 
 /* 00472f7b auto */
@@ -242,7 +243,7 @@ i32 __cdecl save_load_gpk(int version,FILE *file)
       return 0;
     }
     for (civ2 = 0; civ2 < 8; civ2++) {
-      for (civ = 0; civ < 0x3e; civ++) {
+      for (civ = 0; civ < unit_type_count; civ++) {
         *(i8 *)&civs[civ2].units_active[civ] = 0;
         *(i8 *)&civs[civ2].units_lost[civ] = 0;
         *(i8 *)&civs[civ2].units_in_production[civ] = 0;
@@ -306,15 +307,15 @@ i32 __cdecl save_load_gpk(int version,FILE *file)
       if (nread == 0) {
         return 0;
       }
-      nread = _fread(civs[civ].units_active,0x36,1,file);
+      nread = _fread(civs[civ].units_active.n,0x36,1,file);
       if (nread == 0) {
         return 0;
       }
-      nread = _fread(civs[civ].units_lost,0x36,1,file);
+      nread = _fread(civs[civ].units_lost.n,0x36,1,file);
       if (nread == 0) {
         return 0;
       }
-      nread = _fread(civs[civ].units_in_production,0x36,1,file);
+      nread = _fread(civs[civ].units_in_production.n,0x36,1,file);
       if (nread == 0) {
         return 0;
       }
@@ -778,6 +779,7 @@ i32 __cdecl save_write_game(const char *file_name,int is_scenario)
                                                      file), rc == -1))))))
                     return result;
                   }
+                  if ((tot_events_on() != 0) && (tot_events_write(file) == 0)) return result;  /* (lab) */
                 }
                 result = 0;
                 if ((file.close() != 0) && bugfix_ui(28)) {
@@ -1108,7 +1110,12 @@ int __cdecl game_load_dialog(int is_scenario,i32 unused_arg,int show_title)
         result = file_exists((const char *)events_path);
         if (result != 0) {
           crt_strcpy(events_path,textbuf.buf);
-          ((ScenarioEvents *)((i8 *)&unit_types_block.scenario_events))->reset(tot.event_heap);
+          ((ScenarioEvents *)((i8 *)&unit_types_block.scenario_events))->reset(50000);
+          if (tot.active != 0) {  /* (lab) ToT's events have a reader of their own */
+            scenario_events_loaded = tot_events_load();
+            result = 1;
+          }
+          else
           result = ((ScenarioEvents *)((i8 *)&unit_types_block.scenario_events))->parse_file((const char *)&str_events_2,(const char *)&str_beginevents);
           if (result == 0) {
             events_compact();
@@ -1118,7 +1125,7 @@ int __cdecl game_load_dialog(int is_scenario,i32 unused_arg,int show_title)
         }
       }
       if (scenario_events_loaded == 0) {
-        ((ScenarioEvents *)((i8 *)&unit_types_block.scenario_events))->reset(tot.event_heap);
+        ((ScenarioEvents *)((i8 *)&unit_types_block.scenario_events))->reset(50000);
       }
       game.game_options = prefs.game_options;
       snd_wave_set_buffer_count(8);

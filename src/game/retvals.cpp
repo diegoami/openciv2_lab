@@ -5,6 +5,7 @@
 #include "game.h"
 #include "lang.h"
 #include "tot.h"
+#include "tot_events.h"
 #include "../platform/hd.h"
 
 /* 0x00452315 */
@@ -221,6 +222,9 @@ static int save_read_events(FILE *_File)
     }
     events_compact();
     scenario_events_loaded = 1;
+    if (tot.active != 0) {  /* (lab) ToT's events behind them */
+      return tot_events_read(_File);
+    }
   }
   return 1;
 }
@@ -338,7 +342,7 @@ static void save_recount_units(void)
   int type_idx;
 
   for (civ = 0; civ < 8; civ = civ + 1) {
-    for (type_idx = 0; type_idx < 0x3e; type_idx = type_idx + 1) {
+    for (type_idx = 0; type_idx < unit_type_count; type_idx = type_idx + 1) {
       civs[civ].units_in_production[type_idx] = 0;
       civs[civ].units_active[type_idx] = 0;
     }
@@ -520,7 +524,7 @@ int __cdecl save_read_game(char *path)
   return status;
   ui_flush_input();
   count_read = _fread(((i8 *)&landmass_table_block.landmass_table),0x400,1,_File);
-  if ((count_read == 0) || (result = save_read_units_cities(version & 0xffff,_File), result == 0))
+  if ((count_read == 0) || (result = tot.active != 0 ? tot_read_units_cities(_File) : save_read_units_cities(version & 0xffff,_File), result == 0))
   return status;
   for (idx = 0; idx < 0x15; idx = idx + 1) {
     count_read = _fread(&leaders[idx].times_used,1,1,_File);

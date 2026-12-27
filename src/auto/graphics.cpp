@@ -1028,7 +1028,7 @@ void __cdecl gfx_load_unit_sprites(void)
   col = 0;
   y2 = 1;
   x2 = 1;
-  for (unit_type = 0; unit_type < 0x3f; unit_type++) {
+  for (unit_type = 0; unit_type < (unit_type_count == 0x3e ? 0x3f : tot_special_unit() + 1); unit_type++) {  /* (lab) */
     pollution_sprite_block.unit_sprites[unit_type].free();
     if (tot.tall_units == 0) {
       sprite_grab_city_cell(&pollution_sprite_block.unit_sprites[unit_type],x2,y2);
@@ -2491,7 +2491,7 @@ gfx_draw_unit(DibSurface *surface,int unit,uint draw_flags,int px,int py,int zoo
   unit_type = (uint)units[unit2].type;
   sprite_type = unit_type;
   if ((unit_type == UNIT_DIPLOMAT) && (civ == 0)) {
-    sprite_type = 0x3e;
+    sprite_type = unit_type_count == 0x3e ? 0x3e : tot_special_unit();  /* (lab) after ToT's 80 */
   }
   color_primary = civ_color_primary(civ);
   color_mid = civ_color_mid(civ);

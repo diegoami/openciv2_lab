@@ -1,6 +1,8 @@
 /* The game, cities: what a city builds (the AI's choice) and what it completes: functions translated from the original
  * (tools/gen_c.py, now edited directly), in address order. */
 #include "auto_common.h"
+#include "tot.h"
+#include "tot_events.h"
 
 /* The state city_choose_production (00498e8b) shares between its parts: the
    survey of the city, its civ and the other cities, and the best choices so
@@ -328,7 +330,7 @@ static iptr city_choose_production_barbarian(iptr city)
   }
   unit_type2 = 0;
   while( true ) {
-    if (0x3d < unit_type2) {
+    if (unit_type_count <= unit_type2) {
       return unit_type;
     }
     if ((unit_types[unit_type2].prerequisite == obsolete_by2) &&
@@ -1157,7 +1159,7 @@ static int city_choose_production_wonder_bias(ChooseProdState *s,iptr city,iptr 
     break;
   case WONDER_MAGELLAN:
     ship_count = 0;
-    for (unit_type = 0; unit_type < UNIT_TYPE_COUNT; unit_type++) {
+    for (unit_type = 0; unit_type < unit_type_count; unit_type++) {
       if (unit_types[unit_type].domain == DOMAIN_SEA) {
         ship_count += (uint)civs[s->civ].units_active[unit_type];
       }
@@ -2101,9 +2103,9 @@ int __cdecl city_choose_production(int city,i32 *out_best_unit,i32 *out_best_bui
   iptr behind;
   iptr city_landmass;
   int ret;
-  int unit_counts[62];
+  int unit_counts[TOT_UNIT_TYPES + 1];
   iptr improvement;
-  int units_in_build[62];
+  int units_in_build[TOT_UNIT_TYPES + 1];
   int lost_cities;
   iptr unit_type;
   i8 wonder_builders[28];
@@ -2190,7 +2192,7 @@ int __cdecl city_choose_production(int city,i32 *out_best_unit,i32 *out_best_bui
   city_find_nearest(cities[city].x,cities[city].y,st.civ,0xfffffffe,-1);
   st.nearest_dist = advisor_window_block.nearest_city_dist;
   city_choose_production_scan_tiles(&st,city);
-  for (unit_type = 0; unit_type < UNIT_TYPE_COUNT; unit_type++) {
+  for (unit_type = 0; unit_type < unit_type_count; unit_type++) {
     st.units_in_build[unit_type] = 0;
     st.unit_counts[unit_type] = 0;
   }
@@ -2211,7 +2213,7 @@ int __cdecl city_choose_production(int city,i32 *out_best_unit,i32 *out_best_bui
   }
   if ((((st.unit_total == 0) && ((1 << (st.civ5 & 0x1f) & (uint)game.human_players) == 0)) &&
       (civs[st.civ].government < GOV_MONARCHY)) && ((out_best_unit == 0 && (out_best_build == 0)))) {
-    for (unit_type = 0x3d; -1 < unit_type; unit_type--) {
+    for (unit_type = unit_type_count - 1; -1 < unit_type; unit_type--) {
       if (((unit_types[unit_type].role == ROLE_DEFEND) && ((unit_types[unit_type].flags & UTYPE_PARADROP) == 0)) &&
          (ret = civ_can_build_unit(st.civ,city,unit_type), ret != 0)) {
         return unit_type;
@@ -2271,13 +2273,13 @@ int __cdecl city_choose_production(int city,i32 *out_best_unit,i32 *out_best_bui
       }
     }
     if (civs[st.civ].num_military_units < 0x200) {
-      for (unit_type = 0; unit_type < UNIT_TYPE_COUNT; unit_type++) {
+      for (unit_type = 0; unit_type < unit_type_count; unit_type++) {
         city_choose_production_try_special_unit(&st,city,unit_type);
       }
     }
   }
   if (civs[st.civ].num_military_units < 0x200) {
-    for (unit_type = 0; unit_type < UNIT_TYPE_COUNT; unit_type++) {
+    for (unit_type = 0; unit_type < unit_type_count; unit_type++) {
       city_choose_production_try_military_unit(&st,city,unit_type);
     }
   }
@@ -2461,6 +2463,9 @@ static void city_process_production_complete_improvement(uptr city,uptr civ,int 
     if (acquired == 0) {
       city_set_improvement(city,improvement,1);
       cities[city].shield_box -= (short)cost2;
+      if (tot_events_on() != 0) {  /* (lab) */
+        tot_events_city_built(-improvement,(int)civ);
+      }
     }
     if (((1 << ((byte)civ & 0x1f) & (uint)game.human_players) == 0) &&
        (improvement < 0x23)) {
@@ -2717,7 +2722,7 @@ static int city_process_production_unit(uptr city,uptr civ)
   unit_type = (iptr)cities[city].building;
   if ((-1 < unit_types[unit_type].obsolete_by) &&
      (result = civ_has_advance(civ,unit_types[unit_type].obsolete_by), result != 0)) {
-    for (unit_type2 = 0; unit_type2 < UNIT_TYPE_COUNT; unit_type2++) {
+    for (unit_type2 = 0; unit_type2 < unit_type_count; unit_type2++) {
       if ((unit_types[unit_type2].prerequisite == unit_types[unit_type].obsolete_by) &&
          (unit_types[unit_type2].role == unit_types[unit_type].role)) {
         if ((1 << ((byte)civ & 0x1f) & (uint)game.human_players) != 0) {
@@ -2743,6 +2748,9 @@ static int city_process_production_unit(uptr city,uptr civ)
     if (((unit_types[unit_type].role == ROLE_SETTLE) && (cities[city].size == 1)) &&
        (game.difficulty == DIFF_CHIEFTAIN)) return 1;
     cities[city].shield_box -= (short)cost2;
+    if (tot_events_on() != 0) {  /* (lab) */
+      tot_events_city_built(unit_type,(int)civ);
+    }
     if (((1 << ((byte)civ & 0x1f) & (uint)game.human_players) != 0) ||
        (unit_types[unit_type].role != ROLE_DIPLOMACY)) {
       unit = unit_create(unit_type,civ,cities[city].x,

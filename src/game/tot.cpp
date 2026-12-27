@@ -34,7 +34,7 @@
 #include "game.h"
 #include "tot.h"
 
-TotState tot = {0, 0, {0}, {0}, 0, 0, 1, 1, TERRAIN_COUNT, 50000, {0}, {0}, {0}};
+TotState tot = {0, 0, {0}, {0}, 0, 0, 1, 1, TERRAIN_COUNT, {0}, {0}, {0}};
 static int from_tot_file;               /* the file just opened is ToT's: for the next tot_select */
 
 typedef std::vector<u8> Bytes;
@@ -93,6 +93,8 @@ static u8 orders_from_tot(u8 orders)
 
 /* A civ's record: from its treasury on everything lies eight bytes further in
    ToT's; 80 unit types, 256 regions, and a goal names its map. */
+static u8 file_lost[8][18];             /* units lost of the types 62 to 79 */
+
 static void put_civ(Bytes &out, const u8 *civ)
 {
     static const int region_tables[7] = {2, 2, 1, 1, 1, 1, 1};     /* bytes a region */
@@ -101,8 +103,8 @@ static void put_civ(Bytes &out, const u8 *civ)
     put(out, civ, 2);
     put(out, civ + 10, 0xd6);
     for (k = 0; k < 3; k++) {
-        /* (the kinds above MGE's 62: counted again from the units, which are looked at below) */
-        put(out, civ + 224 + 80 * k, UNIT_TYPE_COUNT);
+        /* (the kinds above MGE's 62: counted again from the units; but not the lost ones) */
+        put(out, civ + 224 + 80 * k, 62);
     }
     for (k = 0, at = 464; k < 7; k++) {
         put(out, civ + at, 64 * region_tables[k]);
@@ -119,8 +121,8 @@ static void put_civ(Bytes &out, const u8 *civ)
 static bool put_unit(TotFile &f, Bytes &out, const u8 *unit)
 {
     size_t start = out.size();
-    if (unit[8] >= UNIT_TYPE_COUNT && (unit[30] | unit[31] | unit[32] | unit[33])) {
-        f.why = "it has units of more than 62 types";
+    if (unit[8] >= TOT_UNIT_TYPES && (unit[30] | unit[31] | unit[32] | unit[33])) {
+        f.why = "it has units of more than 127 types";
         return false;
     }
     put(out, unit, 4);
@@ -148,8 +150,8 @@ static bool put_city(TotFile &f, Bytes &out, const u8 *city)
             built[i >> 3] |= 1 << (i & 7);
     }
     out[start + 0x39] = item_from_tot(out[start + 0x39]);
-    if ((signed char)out[start + 0x39] >= UNIT_TYPE_COUNT && (city[86] | city[87] | city[88] | city[89])) {
-        f.why = "a city builds a unit of more than 62 types";
+    if ((signed char)out[start + 0x39] >= TOT_UNIT_TYPES && (city[86] | city[87] | city[88] | city[89])) {
+        f.why = "a city builds a unit of more than 127 types";
         return false;
     }
     return true;
@@ -173,8 +175,10 @@ static bool convert(TotFile &f, uint version, Bytes &out)
     put_word(out, MGE_VERSION);
     put(out, d + TOT_MENU, GAME_SIZE);
     put(out, d + TOT_NAMES, NAMES_SIZE);
-    for (i = 0; i < 8; i++)
+    for (i = 0; i < 8; i++) {
         put_civ(out, d + TOT_CIVS + TOT_CIV * i);
+        memcpy(file_lost[i], d + TOT_CIVS + TOT_CIV * i + 224 + 80 + 62, 18);
+    }
 
     at = TOT_TRANSPORTERS + (version == 0x31 ? 0 : 168);
     if (f.dword(at) > 0x1000) {
@@ -301,10 +305,86 @@ static int rules_are_tot(void)
 
 /* terrain_records of a game with sixteen grounds: three rows of them. */
 static Terrain sixteen[48];
+/* What stands past MGE's tables by unit type, where the rules have more than 62. */
+static UnitType more_types[TOT_UNIT_TYPES + 1];
+static u8 more_counts[8][3][TOT_UNIT_TYPES + 1 - 62];
+static Sprite more_sprites[TOT_UNIT_TYPES + 2 - 63];
+static i32 more_offsets[2][TOT_UNIT_TYPES + 2 - 64];
+int unit_type_count = 62;
+
+unsigned char &tot_type_count_at(void *table, int type)
+{
+    static u8 nowhere;
+    size_t at = (u8 *)table - (u8 *)&civs;
+    int which = at % sizeof(Civ) < 278 ? 0 : at % sizeof(Civ) < 340 ? 1 : 2;
+    if (8 * sizeof(Civ) <= at || type < 62 || TOT_UNIT_TYPES < type)
+        return nowhere = 0;
+    return more_counts[at / sizeof(Civ)][which][type - 62];
+}
+template <> Sprite *tot_more_by_type<Sprite, 63>(void *) { return more_sprites; }
+template <> i32 *tot_more_by_type<i32, 64>(void *table)
+{
+    return more_offsets[table == (void *)&road_sprites_block.unit_shield_x_offsets];
+}
+
+/* The records past MGE's: a ToT game's units and cities may be of any type
+   its rules have; else as save_records_valid. */
+static bool records_valid(void)
+{
+    int i, k;
+    for (i = 0; i < game.num_units; i++) {
+        const Unit *u = units + i;
+        if (u->id == 0)
+            continue;
+        if (unit_type_count <= u->type || 7 < (uint)(int)u->owner || u->prev_in_stack < -1 || 0x7ff < u->prev_in_stack ||
+            u->next_in_stack < -1 || 0x7ff < u->next_in_stack ||
+            ((byte)u->home_city != 0xff && (game.num_cities <= (byte)u->home_city || cities[(byte)u->home_city].id == 0)) ||
+            (unit_types[u->type].role == ROLE_TRADE && 0xf < u->counter && u->counter != 0xff) ||
+            ((u->orders == ORDER_GOTO || u->orders == ORDER_AI_GOTO) && !map_in_bounds(u->x, u->y))) {
+            plat_log("tot: unit %d cannot be right (type %d)\n", i, u->type);
+            return false;
+        }
+    }
+    for (i = 0; i < game.num_cities; i++) {
+        const City *c = cities + i;
+        if (c->id == 0)
+            continue;
+        bool good = (uint)(int)c->owner <= 7 && c->trade_routes <= 3 && -0x42 <= c->building && c->building < unit_type_count &&
+                    memchr(c->name, 0, sizeof c->name);
+        for (k = 0; good && k < 3; k++)
+            good = -0xf <= (char)c->supplies[k] && (char)c->supplies[k] <= 0xf && -0xf <= (char)c->demands[k] && (char)c->demands[k] <= 0xf;
+        for (k = 0; good && k < c->trade_routes; k++)
+            good = 0 <= c->route_partner[k] && c->route_partner[k] <= 0xff && (char)c->route_goods[k] <= 0xf;
+        if (!good) {
+            plat_log("tot: city %d cannot be right (builds %d)\n", i, c->building);
+            return false;
+        }
+    }
+    return true;
+}
+
+int tot_read_units_cities(FILE *file)
+{
+    int i;
+    if (game.num_units < 0 || (int)(sizeof power_graph_history_block.units / sizeof(Unit)) < game.num_units || game.num_cities < 0 ||
+        (int)(sizeof cities / sizeof(City)) < game.num_cities)
+        return 0;
+    if ((game.num_units && !_fread(units, game.num_units * sizeof(Unit), 1, file)) ||
+        (game.num_cities && !_fread(cities, game.num_cities * sizeof(City), 1, file)))
+        return 0;
+    for (i = 0; i < game.num_units; i++)
+        if (units[i].id != 0)
+            units[i].id = next_ids.unit++;
+    for (i = 0; i < game.num_cities; i++)
+        if (cities[i].id != 0)
+            cities[i].id = next_ids.city++;
+    return records_valid();
+}
+
 Terrain *terrain_types = terrain_records;
 
-/* The rows of the scenario's @TERRAIN: 33, or 48 with ToTPP's sixteen grounds. */
-static int terrain_rows(void)
+/* The rows of a section of the scenario's RULES.TXT. */
+static int section_rows(const char *section)
 {
     char dir[260], line[256];
     int rows = -1;
@@ -313,7 +393,7 @@ static int terrain_rows(void)
     FILE *f = _fopen("RULES.TXT", "rt");
     while (f && _fgets(line, sizeof line, f)) {
         if (rows < 0) {
-            if (!strncasecmp(line, "@TERRAIN", 8) && (u8)line[8] <= ' ')
+            if (!strncasecmp(line, section, strlen(section)) && (u8)line[strlen(section)] <= ' ')
                 rows = 0;
         }
         else if (line[0] == '@' || (u8)line[0] < ' ')
@@ -352,8 +432,18 @@ void tot_select(void)
     if (active != tot.active)
         plat_log("tot: %s\n", active ? "a Test of Time game" : "off");
     tot.active = active;
-    from_tot_file = 0;
-    tot.grounds = active && 48 <= terrain_rows() ? 16 : TERRAIN_COUNT;
+    /* 80 types in ToT; ToTPP's NumberOfUnitTypes for more is not read (docs/TOT.md) */
+    int types = active ? section_rows("@UNITS") : 0;
+    unit_type_count = types <= 62 ? 62 : types < 80 ? types : 80;
+    unit_types = unit_types_block.unit_types;
+    memset(more_counts, 0, sizeof more_counts);
+    for (int i = 0; from_tot_file && i < 8; i++)
+        memcpy(more_counts[i][1], file_lost[i], 18);
+    if (unit_type_count != 62) {
+        memset(more_types, 0, sizeof more_types);
+        unit_types = more_types;
+    }
+    tot.grounds = active && 48 <= section_rows("@TERRAIN") ? 16 : TERRAIN_COUNT;
     terrain_types = terrain_records;
     if (tot.grounds != TERRAIN_COUNT) {
         memset(sixteen, 0, sizeof sixteen);
@@ -361,6 +451,7 @@ void tot_select(void)
             memcpy(sixteen[i].abbrev, terrain_records[i].abbrev, sizeof sixteen[i].abbrev);
         terrain_types = sixteen;
     }
+    from_tot_file = 0;
 }
 
 static u32 fnv(const void *p, size_t n)

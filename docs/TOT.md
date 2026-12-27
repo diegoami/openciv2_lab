@@ -130,8 +130,9 @@ file in the real game and compares what stands in its memory with ToTEngine's ow
 region, wonder and scenario parameter, line by line.
 
 * Same: `ROMFALL.scn` (710 units, 146 cities, 9,000 squares, 9,933 lines), its seven variants, eight saves played on from it,
-  `ae-1200b.scn` and its autosave, `Const.scn`, `Original/*.SAV`, `Hannibal.scn` and its three saves.
-* Refused, with the reason in the log: Roman Civil Wars and Midgard (a type above the 62nd), Warring States (two maps).
+  `ae-1200b.scn` and its autosave, `Const.scn`, `Original/*.SAV`, `Hannibal.scn` and its three saves,
+  `RomCivWars.SCN`.
+* Refused, with the reason in the log: Midgard (four maps), Warring States (two maps).
 * Left out of the comparison on purpose, on both sides: bit `0x10` of a unit's owner (ToT marks some leaders with it, MGE has
   no place for it) and the "cheated" flag, which MGE's loader clears in every scenario. Building 35 (Transporter) is dropped.
   Events under way in a saved game (`EVNT`) are not read yet: the scenario's `Events.txt` is read from its start.
@@ -161,12 +162,11 @@ instead of three; window textures, the caption buttons, the shield, `City.bmp`, 
 | `NoStackKills` (ToTPP) | a beaten defender dies alone | the name, and ToTEngine's reading of the installed patch |
 | `CityPopulationLossAttack`, `...Capture` (ToTPP) | that many citizens, never the last one by the additional loss | **a guess** from the name |
 | Major objectives, city flag `0x10000000` (ToTPP) | count three | 35 of 100 at the opening, as on the native panel in ToTEngine's lab report |
-| Events: done before the actions, ANYBODY stays anybody | done | ToTEngine, native, S02 |
-| `EventHeapSize` | the room for the events' texts; a million bytes at least, as an event is another length here than in ToT | the name |
+| Events | an engine of its own, below | ToTEngine, most of it native |
+| More than 62 unit types, up to ToT's 80 | below | ToTEngine: ToT reads 80 rows |
 | ToTPP's sixteen grounds: 48 rows in `@TERRAIN`, `Terrain1` with sixteen rows, `@OVERLAYS` | `tot.grounds`; a table of 48 records in place of MGE's 33, which stays where it is; abbreviations `Bbb` to `Fff` for the five | ToTEngine, read in ToTPP (`row9-pictures.md`) |
 
-Not done: ToT's three additional event phases a round and its catching up of a missed event at turns 22 and 42 (S02, F04),
-its pollution rule (W05), fields B, C, E and F of `@UNITS_ADVANCED`, `@CIVILIZE2`, `@LEADERS2`, `UnitShieldColor`,
+Not done: ToT's pollution rule (W05), fields B, C, E and F of `@UNITS_ADVANCED`, `@CIVILIZE2`, `@LEADERS2`, `UnitShieldColor`,
 `PlayableTribes`, `@SOUNDS`, the seven further score rows of `@COSMIC`. Types with a fourth domain (Theodosian Walls) are
 treated as neither land, air nor sea.
 
@@ -175,13 +175,49 @@ board it ends with. `ROMFALL.scn`, 111 turns, about eight seconds each:
 
 | Seed | Objectives of West Rome | Verdict | ToTEngine's bot, same seed |
 | --- | --- | --- | --- |
-| 7 | 18 of 95 | decisive defeat | 13 of 86, decisive defeat |
-| 1 | 28 of 92 | marginal defeat | 16 of 87, decisive defeat |
-| 23 | 19 of 89 | decisive defeat | 8 of 83, decisive defeat |
+| 7 | 18 of 91 | decisive defeat | 13 of 86, decisive defeat |
+| 1 | 14 of 95 | decisive defeat | 16 of 87, decisive defeat |
+| 23 | 36 of 96 | draw | 8 of 83, decisive defeat |
 
 The same seed gives the same game (whole board and log). No unit stands on closed ground, no stack is broken, and no city
 completed a unit its civ may not build: in seed 7 all 78 such units came from events or from partisans. These games say how
 the original's MGE rules and AI play this board in the lab; they say nothing about the original Test of Time.
+
+A scenario begins with the events of its first turn, as from the menu (ToTEngine: `scenario-opening`). Until the event engine
+came, `--load` left them out, so earlier reports have other numbers.
+
+### The event language
+
+`src/game/tot_events.cpp` reads and runs the events of every ToT game; MGE's machine stays as it is and does the actions both
+games have. With the same first turn, the Fall of Rome ended on the same whole board under both machines (seeds 7 and 1).
+
+* **Triggers:** UnitKilled (`Defender Only`), CityTaken, Turn (`Every`, `Continuous`, the catching up at turns 22 and 42),
+  TurnInterval, RandomTurn, ReceivedTechnology (`FutureTech`), CheckFlag, Negotiation (names and masks), NoSchism, ScenarioLoaded,
+  BribeUnit, CityProduction, CityDestroyed; `@AND`, `@INITFLAG`, ANYBODY, ANYUNIT, ANYCITY, SOMEBODY, EVERYBODY.
+* **Actions:** all of MGE's, CreateUnit with `Count`, `Randomize` and `InCapital`, ChangeTerrain with `ExceptionMask`,
+  TakeTechnology (`Collapse`), Flag (`Continuous`), Negotiator, BestowImprovement, ModifyReputation, EndGame; `Delay`, `DelayPerFlag`,
+  `JustOnce`; `No Broadcast`.
+* **From Macro.txt only,** not looked up in the original: `DelayPerFlag`, CheckFlag's `technology`.
+* **Not done,** and said once in the log: AlphaCentauriArrival, EnableTechnology (MGE has no groups of advances), Transport,
+  EndGameOverride, videos; `Map=` other than 0. EndGame shows the end windows whatever `endscreens` says.
+* A saved game keeps what has happened, flags, delays and clauses behind MGE's own part (`TOT1`); the events come from the scenario's
+  file again. A `.SAV` of ToT's own begins with all events unspent.
+* The watcher is told a `No Broadcast` text once, not every turn.
+
+`tools/tot/check_events.py` plays a file of its own with eighteen checks of these words, all met. BribeUnit, CityProduction,
+CityDestroyed, Negotiator, MoveUnit and `InCapital` are not among them; Negotiator and `InCapital` stand in the Roman Civil Wars.
+
+### More than 62 unit types
+
+MGE's three counts by type in each civ's record, its table of types, its pictures and its shields' places stay where they are;
+types from 62 on stand beside them, reached by the same `[]` (`src/include/tot_tables.h`). `unit_type_count` is 62, or the rows of a ToT
+`@UNITS`, at most 80. A game saved here keeps its units; the numbers of lost units above the 62nd type are not kept. The
+Civilopedia lists the first 62 types, and the editors know no more.
+
+**ToTPP's more than 80:** up to 127 the tables have the room already (`TOT_UNIT_TYPES`). Missing is the reading of ToTPP's
+`NumberOfUnitTypes`; and how its files hold the counts of the types past 80 was not looked at. Above 127 the byte that says what
+a city builds runs into the improvements, which are the negative numbers: a wider field in the city's record, in all places that
+read it, and in the saved form. Warring States has 189.
 
 ## Stage 5: watching
 
@@ -211,14 +247,15 @@ A watched game cannot be saved.
 
 ## Other scenarios
 
-Three more play to their own deadline, seeds 7 and 1, ten to thirty seconds a game. The first two needed no change; Hannibal
-needed the grounds past MGE's eleven:
+Four more play to their own deadline, seeds 7 and 1, ten seconds to a minute a game. The first two needed no change, Hannibal
+the grounds past MGE's eleven, the Roman Civil Wars the event language and 80 unit types:
 
 | Scenario | Turns | Seat that counts | Seed 7 | Seed 1 |
 | --- | --- | --- | --- | --- |
-| Bronze Age 1200 BC | 150 | none named; counted for the first civ | 1 of 43, decisive defeat | 1 of 42, decisive defeat |
-| Constantine | 189, ends in 337 | civ 5 | 16 of 49, marginal victory | 17 of 48, marginal victory |
-| Hannibal | 204 | civ 6, Carthage | 24 of 45, marginal defeat | 20 of 43, marginal defeat |
+| Bronze Age 1200 BC | 150 | none named; counted for the first civ | 1 of 44, decisive defeat | 5 of 40, decisive defeat |
+| Constantine | 189, ends in 337 | civ 5 | 15 of 50, marginal victory | 17 of 50, marginal victory |
+| Hannibal | 204 | civ 6, Carthage | 22 of 45, marginal defeat | 19 of 45, marginal defeat |
+| Roman Civil Wars | 164 | none named; counted for the first civ | 14 of 52, draw | 14 of 53, draw |
 
 `check_game.py` finds nothing odd in the boards. Bronze Age was also looked at on the screen (its first turn says 4000 B.C.
 because the file does), is clean under AddressSanitizer, and ends the same shown and blind.
@@ -229,12 +266,16 @@ AddressSanitizer finds nothing but windows not given back at the end; no land or
 mountains look right on the screen (sixteen pictures, 48 high). Not done: the Civilopedia shows MGE's eleven grounds only, and
 of an overlay with three pictures the first is drawn.
 
+**The Roman Civil Wars** (80 types, 258 events, flags, `@AND`, delays): loaded board the same as ToTEngine's reader has it; shown and blind
+equal for seeds 7 and 1; portable build equal; AddressSanitizer clean but for windows not given back; a game saved at turn 40 and
+loaded again has the same board and the same event state. Units of types a civ may not build came from events only (seed
+7); later they change hands by capture, bribery and gifts.
+
 What the others need, by number of uses in `src/auto` and `src/game`:
 
 | Scenario | Missing | Size |
 | --- | --- | --- |
-| Roman Civil Wars | a 63rd unit type; and the events: `@AND` 27, flags 84 and `CHECKFLAG` 42, `RANDOMIZE` 82, `CONTINUOUS` 84, delays, `INCAPITAL`, `COUNT`, `TAKETECHNOLOGY`, `BRIBEUNIT` | types: 109 uses of the count in 28 files, 117 of the three tables in each civ's record, which is saved as it is; events: a new record and parser beside MGE's 32 bits, the larger part |
-| Midgard | all of that, 80 types, 255 regions, four maps | below |
+| Midgard | 255 regions, four maps | below |
 | Warring States | two maps, 189 types, and about 5,500 lines of Lua without which its war does not happen (ToTEngine's `plan-several-maps.md`) | not a next step |
 
 ### Several maps

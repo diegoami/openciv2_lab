@@ -381,14 +381,14 @@ static void units_sheet(Overlay &o)
 {
     enum { SHIELD_X = 0x24a, SHIELD_W = 12, SHIELD_H = 20 };
     u8 shield[SHIELD_W * SHIELD_H];
-    int k, x, y;
+    int k, x, y, rows = (tot_special_unit() + 9) / 9;
     for (k = 0; k < SHIELD_W * SHIELD_H; k++)
         shield[k] = (u8)o.surface->get_pixel(SHIELD_X + k % SHIELD_W, 1 + k / SHIELD_W);
-    o.surface->DibSurface::create(SHEET_W, 1 + 65 * 9);
-    gfx_fill_rect_xywh(o.surface, 0, 0, SHEET_W, 1 + 65 * 9, HIDDEN);
+    o.surface->DibSurface::create(SHEET_W, 1 + 65 * rows);
+    gfx_fill_rect_xywh(o.surface, 0, 0, SHEET_W, 1 + 65 * rows, HIDDEN);
     for (k = 0; k < SHIELD_W * SHIELD_H; k++)
         o.surface->set_pixel(SHIELD_X + k % SHIELD_W, 1 + k / SHIELD_W, shield[k]);
-    for (k = 0; k < 81; k++) {
+    for (k = 0; k < 9 * rows; k++) {
         x = 1 + 65 * (k % 9);
         y = 1 + 65 * (k / 9);
         o.copy(x, y, 64, 64, x, y, 2);

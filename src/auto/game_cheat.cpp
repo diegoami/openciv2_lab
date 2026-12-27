@@ -394,7 +394,7 @@ void __cdecl cheat_create_unit(void)
   }
   while( true ) {
     dialog2.load_text((const char *)&str_debug_6,(const char *)&str_createunit_4,1);
-    for (unit_type = 0; unit_type < UNIT_TYPE_COUNT; unit_type++) {
+    for (unit_type = 0; unit_type < unit_type_count; unit_type++) {
       if ((((unit_types[unit_type].obsolete_by < '\0') ||
            (obsolete_known = civ_has_advance(cheat_unit.owner_civ,unit_types[unit_type].obsolete_by),
            obsolete_known == 0)) || (cheat_unit.show_obsolete != '\0')) &&

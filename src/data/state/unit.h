@@ -119,7 +119,7 @@ extern RODATA i8 path_separator_str[8];
 #pragma pack(push, 1)
 struct pollution_sprite_block {
     u8 pollution_sprite[64];  /* 00641808 */
-    Sprite unit_sprites[63];  /* 00641848: by unit type (62) and one more */
+    ByType<Sprite, 63> unit_sprites;  /* 00641848: by unit type (62) and one more */
     u8 unit_sprites_rest[4];
 };
 #pragma pack(pop)
@@ -139,7 +139,7 @@ struct unit_types_block {
 };
 #pragma pack(pop)
 extern struct unit_types_block unit_types_block;
-extern UnitType *const unit_types;  /* = unit_types_block.unit_types */
+extern UnitType *unit_types;  /* unit_types_block.unit_types; (lab) a longer table in a ToT game with more than 62 */
 /* The scratch unit after the unit table (units[2048]): what the code finds past the last unit. */
 #pragma pack(push, 1)
 typedef struct DummyUnit {

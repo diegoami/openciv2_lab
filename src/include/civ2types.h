@@ -440,6 +440,9 @@ typedef struct CivGoal {
 
 /* One civilization (0x594 bytes; 8 slots, index = civ id, 0 = barbarians;
  * saved verbatim). */
+#ifdef __cplusplus
+#include "tot_tables.h"             /* (lab) */
+#endif
 typedef struct Civ {
     u16 flags;                      /* 0x000 status bits (0x20 set on getting advance 60, 0x100 diplomacy, 0x200 ...) */
     i32 gold;                       /* 0x002 treasury */
@@ -474,9 +477,15 @@ typedef struct Civ {
     i16 total_attack;               /* 0x070 sum of attack of all units */
     i16 population_milestone;       /* 0x072 last population milestone announced (civ_check_pop_and_funds) */
     u8 advance_source[100];         /* 0x074 per advance: civ it was obtained from (0xff = none/initial) */
+#ifdef __cplusplus
+    TypeCounts units_active;        /* (lab) u8[62], and past them: tot_tables.h */
+    TypeCounts units_lost;
+    TypeCounts units_in_production;
+#else
     u8 units_active[62];            /* 0x0d8 units alive, per unit type */
     u8 units_lost[62];              /* 0x116 units killed, per unit type (saturates at 255) */
     u8 units_in_production[62];     /* 0x154 cities building each unit type */
+#endif
     u16 continent_military[64];     /* 0x192 military units per landmass */
     u16 continent_attack[64];       /* 0x212 total attack strength per landmass */
     u8 continent_cities[64];        /* 0x292 cities per landmass */

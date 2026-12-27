@@ -933,7 +933,7 @@ static int ai_assess_unit_upgrade(AiCivAssess *o)
       unit_destroy_redraw(unit,1);
       return AI_ASSESS_CONTINUE;
     }
-    for (unit_type = 0; (int)unit_type < UNIT_TYPE_COUNT; unit_type++) {
+    for (unit_type = 0; (int)unit_type < unit_type_count; unit_type++) {
       if ((unit_types[units[unit].type].obsolete_by ==
            unit_types[unit_type].prerequisite) &&
          (tot_may_build(units[unit].owner,unit_type) != 0) &&
@@ -1121,7 +1121,7 @@ static void ai_assess_count_cities(AiCivAssess *o)
           civs[civ].total_city_size =
                (short)cities[city].size + civs[civ].total_city_size;
           if (-1 < cities[city].building) {
-            counter = (char *)(cities[city].building + (iptr)((u8 *)&civs + 340) + civ * 0x594);
+            counter = (char *)&civs[civ].units_in_production[cities[city].building];
             *counter = *counter + 1;
           }
           continent = tile_land_landmass(x2,y2);
@@ -1189,7 +1189,7 @@ static void ai_assess_count_units(AiCivAssess *o)
     if (units[unit].id != 0) {
       if ((int)units[unit].owner == civ) {
         unit_type = (uptr)units[unit].type;
-        counter = (char *)(unit_type + (iptr)((u8 *)&civs + 216) + civ * 0x594);
+        counter = (char *)&civs[civ].units_active[unit_type];
         *counter = *counter + 1;
         if ((char)unit_types[unit_type].attack < 'c') {
           if ((units[unit].orders == ORDER_FORTIFYING) || (units[unit].orders == ORDER_FORTIFIED)) {
@@ -1461,7 +1461,7 @@ static void ai_assess_reset_counts(AiCivAssess *o)
   civs[civ].total_city_size = 0;
   civs[civ].military_strength = 0;
   civs[civ].total_attack = 0;
-  for (unit_type = 0; (int)unit_type < UNIT_TYPE_COUNT; unit_type++) {
+  for (unit_type = 0; (int)unit_type < unit_type_count; unit_type++) {
     *(i8 *)&civs[civ].units_active[unit_type] = 0;
     *(i8 *)&civs[civ].units_in_production[unit_type] = 0;
   }

@@ -3847,7 +3847,7 @@ void PediaWindow::draw_advance_units(GameFont *font2,int advance,int related_cou
   uint in_right_col;
 
   in_right_col = 0;
-  for (unit_type = 0; unit_type < UNIT_TYPE_COUNT; unit_type++) {
+  for (unit_type = 0; unit_type < unit_type_count; unit_type++) {
     if (unit_types[unit_type].prerequisite == advance) {
       if (related_count < 0xb) {
         measure = pollution_sprite_block.unit_sprites[unit_type].height();
@@ -4080,7 +4080,7 @@ void PediaWindow::draw_advance_page()
       related_count++;
     }
   }
-  for (unit_type = 0; unit_type < UNIT_TYPE_COUNT; unit_type++) {
+  for (unit_type = 0; unit_type < unit_type_count; unit_type++) {
     if (unit_types[unit_type].prerequisite == advance) {
       related_count++;
     }

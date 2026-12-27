@@ -2616,11 +2616,11 @@ void __cdecl diplo_gift_menu(int civ2,int civ)
       }
       unit_stack_unlink(unit,1);
       city3 = city4;
-      unit_count = (char *)(units[unit].type + (iptr)((u8 *)&civs + 216) + civ2 * 0x594);
+      unit_count = (char *)&civs[civ2].units_active[units[unit].type];
       *unit_count = *unit_count - 1;
       units[unit].owner = (i8)civ;
       units[unit].visibility = '\0';
-      unit_count = (char *)(units[unit].type + (iptr)((u8 *)&civs + 216) + civ * 0x594);
+      unit_count = (char *)&civs[civ].units_active[units[unit].type];
       *unit_count = *unit_count + 1;
       unit_stack_link(unit,cities[city4].x,cities[city4].y,1);
       units[unit].home_city = -1;
@@ -6249,12 +6249,12 @@ void __cdecl diplo_ai_military_aid(int civ)
                    (city2 = city_at((int)units[unit2].x,units[unit2].y),
                    -1 < city2)) {
                   unit_stack_unlink(unit2,1);
-                  unit_count = (char *)(units[unit2].type + (iptr)((u8 *)&civs + 216) + civ * 0x594);
+                  unit_count = (char *)&civs[civ].units_active[units[unit2].type];
                   *unit_count = *unit_count - 1;
                   units[unit2].owner = (byte)civ2;
                   units[unit2].home_city = (i8)city;
                   units[unit2].visibility = '\0';
-                  unit_count = (char *)(units[unit2].type + (iptr)((u8 *)&civs + 216) + civ2 * 0x594);
+                  unit_count = (char *)&civs[civ2].units_active[units[unit2].type];
                   *unit_count = *unit_count + 1;
                   unit_stack_link(unit2,x,y,1);
                   ((CityWindow *)((i8 *)&city_wnd.window))->refresh_if_city(city);

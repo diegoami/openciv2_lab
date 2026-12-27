@@ -420,7 +420,7 @@ static void send_hello(void)
         put(o, "%s[%d,%d]", i ? "," : "", dir_dy_table_block.city_tile_dx_table[i],
             dir_dy_table_block.city_tile_dy_table[i]);
     o += "],\"unit_types\":[";
-    for (i = 0; i < UNIT_TYPE_COUNT; i++) {
+    for (i = 0; i < unit_type_count; i++) {
         const UnitType &t = unit_types[i];
         put(o, "%s{\"id\":%d,\"name\":", i ? "," : "", i);
         put_name(o, t.name);
@@ -519,7 +519,7 @@ static void put_city(std::string &o, int c)
        (city_button_change_add_options), the same tests as build's */
     o += "],\"can_build\":{\"units\":[";
     first = 1;
-    for (i = 0; i < UNIT_TYPE_COUNT; i++)
+    for (i = 0; i < unit_type_count; i++)
         if (civ_can_build_unit(x.owner, c, i)) {
             put(o, "%s%d", first ? "" : ",", i);
             first = 0;
@@ -1414,7 +1414,7 @@ static int set_production(int c, int item)
 {
     int civ = cities[c].owner, shields;
     if (item >= 0) {
-        if (item >= UNIT_TYPE_COUNT || !civ_can_build_unit(civ, c, item))
+        if (item >= unit_type_count || !civ_can_build_unit(civ, c, item))
             return fail("the city cannot build that unit");
     } else if (-item < IMP_FIRST_WONDER) {
         if (-item < 1 || !city_can_build_improvement(civ, c, -item))

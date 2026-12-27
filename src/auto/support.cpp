@@ -1,7 +1,6 @@
 /* The game, memory, lists, random numbers, debugging and errors: functions translated from the original
  * (tools/gen_c.py, now edited directly), in address order. */
 #include "auto_common.h"
-#include "tot.h"
 #include "watch.h"
 
 /* 00414f02 auto */
@@ -85,10 +84,7 @@ bool __cdecl memblock_init(MemBlock *block,i32 block_id,uint size)
     block->mem_handle = 0;
   }
   block->block_id = (i8)block_id;
-  if ((tot.active == 0) || (size < 0x10000)) {  /* (lab) */
-    size &= 0xffff;
-  }
-  handle = mem_handle_alloc(size);
+  handle = mem_handle_alloc(size & 0xffff);
   block->mem_handle = handle;
   ok = (int)block->mem_handle != 0;
   if (ok) {
@@ -97,11 +93,6 @@ bool __cdecl memblock_init(MemBlock *block,i32 block_id,uint size)
     block->available = (i16)size;
     block->capacity = (i16)size;
     block->base_ptr = 0;
-    if (0xffff < size) {
-      block->owns_handle = MEMBLOCK_WIDE;
-      block->used_high = 0;
-      block->available_high = (u16)(size >> 0x10);
-    }
   }
   else {
     block->mem_handle = 0;
@@ -165,22 +156,6 @@ MemBlock * __cdecl memblock_free(MemBlock *block)
   return block;
 }
 
-/* (lab) memblock_alloc of a wide block; full, the error of the others. */
-static int memblock_alloc_wide(MemBlock *block,uint size)
-{
-  uint used = (uint)block->used_high << 0x10 | block->used;
-  uint available = (uint)block->available_high << 0x10 | block->available;
-  if (available < size) {
-    error_report(0xfffffffd,(uint)block->block_id,0,size,available);
-  }
-  memblock_ensure_locked(block);
-  block->used = (u16)(used + size);
-  block->used_high = (u16)((used + size) >> 0x10);
-  block->available = (u16)(available - size);
-  block->available_high = (u16)((available - size) >> 0x10);
-  return used + (int)block->base_ptr;
-}
-
 /* 00498159 auto */
 int __cdecl memblock_alloc(MemBlock *block,uint size)
 
@@ -188,9 +163,6 @@ int __cdecl memblock_alloc(MemBlock *block,uint size)
   int lock_err;
   i32 ptr;
   
-  if (block->owns_handle == MEMBLOCK_WIDE) {
-    return memblock_alloc_wide(block,size);
-  }
   ptr = 0;
   if ((uint)block->available < (size & 0xffff)) {
     error_report(0xfffffffd,(uint)block->block_id,0,size & 0xffff,
@@ -271,7 +243,7 @@ i32 __cdecl memblock_alloc_checked(MemBlock *block,uint size)
   i32 result;
   UINT uType;
   
-  if ((block->owns_handle != MEMBLOCK_WIDE) && ((uint)block->available < (size & 0xffff))) {
+  if ((uint)block->available < (size & 0xffff)) {
     uType = 0;
     lpCaption = (LPCSTR)label_string(label_table.string_ids[0x234]);
     lpText = (LPCSTR)label_string(label_table.string_ids[0x23a]);
