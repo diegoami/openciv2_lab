@@ -41,6 +41,26 @@ def board(path):
                 turn=number(r'^game turn (-?\d+)')[0], difficulty=number(r'^game .* difficulty (\d+)')[0])
 
 
+def left_out(folder):
+    """The rows of the scenario's @COSMIC2 (ToTPP) that the lab does not follow."""
+    name = next(n for n in os.listdir(folder) if n.lower() == 'rules.txt')
+    rules = open(os.path.join(folder, name), encoding='cp1252', errors='replace').read()
+    rows = re.search(r'^@COSMIC2\s*$(.*?)(?=^@)', rules, re.M | re.S)
+    names = []
+    for line in rows[1].splitlines() if rows else []:
+        row = [x.strip() for x in line.split(',')]
+        if not re.match(r'[A-Za-z]\w*$', row[0]) or len(row) < 2:
+            continue
+        # (the four movement rows are read in the form "Name, 1, 3" only)
+        if row[0] in ('RoadMultiplier', 'RailroadMultiplier', 'RiverMultiplier', 'AlpineMultiplier'):
+            if len(row) < 3 or not row[2][:1].isdigit():
+                names.append(row[0])
+        elif row[0] not in ('NoStackKills', 'CityPopulationLossAttack', 'CityPopulationLossCapture', 'EventHeapSize', 'NumberOfUnitTypes',
+                            'NumberOfTerrainTypes', 'UnitShieldColor', 'MountainHeight', 'PlayableTribes'):  # (the last three: looks, and menus)
+            names.append(row[0])
+    return names
+
+
 def outcome(points, limits):
     """0 decisive victory .. 4 decisive defeat, as the game compares (civ_calc_score)."""
     win, some, less, none = limits
@@ -82,7 +102,7 @@ def play(job):
                     protagonist=seat, rounds=b['turn'], deadline=a['turns'] if b['turn'] == a['turns'] else None, names=a['names'],
                     start=a['points'], start_cities=a['cities'], end=b['points'], end_cities=b['cities'], verdict=verdict,
                     limits=a['limits'], difficulty=a['difficulty'], gaps=len(set(re.findall(r'^tot: events: (.*) is not done here', log, re.M))),
-                    seconds=seconds)
+                    rules_left_out=left_out(os.path.join(folder, os.path.dirname(file))), seconds=seconds)
     finally:
         places.put(folder)
 

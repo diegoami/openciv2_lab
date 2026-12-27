@@ -170,7 +170,7 @@ Not ToT's: one picture of each ground instead of three; window textures, the cap
 | Building 35, order 11 ("Transporter") | skipped, so that the later ones keep MGE's numbers | ToTEngine, `item-numbering` |
 | `@UNITS_ADVANCED` A, who may build | asked where MGE asks whether a civ can build a unit, and for upgrades | the file's own comment; ToTEngine |
 | `@TERRAIN`, last column "yes" | closed to all that do not fly (but field G `0x10`), also to path finding | the step: ToTEngine, native; path finding: our choice |
-| `RoadMultiplier` and the three others (ToTPP) | a move is 15 parts in the Fall of Rome; road, river and alpine steps cost 5, railroads 3 | 15 and 5: saved games; the rest from the rows' form |
+| `RoadMultiplier` and the three others (ToTPP), in the form with two numbers; with one (Bronze Age, Constantine) not read | a move is 15 parts in the Fall of Rome; road, river and alpine steps cost 5, railroads 3 | 15 and 5: saved games; the rest from the rows' form |
 | An airbase is no city for roads | done | ToTEngine, native |
 | `NoStackKills` (ToTPP) | a beaten defender dies alone | the name, and ToTEngine's reading of the installed patch |
 | `CityPopulationLossAttack`, `...Capture` (ToTPP) | that many citizens, never the last one by the additional loss | **a guess** from the name |

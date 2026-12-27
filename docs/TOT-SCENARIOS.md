@@ -16,7 +16,7 @@ those have no last turn, one has 3,000). One does not open.** The other 10 are o
 | --- | --- | --- | --- |
 | [A House Divided 1861 -1865](https://sleague.civfanatics.com/index.php/A_House_Divided_1861_-1865) | turn 24 of 51 | 21 of 31, decisive victory | - |
 | [American Civil War](https://sleague.civfanatics.com/index.php/American_Civil_War) | turn 60 | 3 of 23, decisive defeat | EnableTechnology (1) |
-| [American War of Independence](https://sleague.civfanatics.com/index.php/American_War_of_Independence) | turn 91 | 3 of 26, decisive defeat | its events are in Lua, 1 ToTPP rule |
+| [American War of Independence](https://sleague.civfanatics.com/index.php/American_War_of_Independence) | turn 91 | 3 of 26, decisive defeat | its events are in Lua, 4 ToTPP rules |
 | [Ancient Steel](https://sleague.civfanatics.com/index.php/Ancient_Steel) | turn 1571 in 240 s, no last turn set | - | - |
 | [Battle World War II](https://sleague.civfanatics.com/index.php/Battle_World_War_II) | turn 120 | 0 of 16, decisive defeat | - |
 | [Battle of France 1944](https://sleague.civfanatics.com/index.php/Battle_of_France_1944) | turn 47 | 0 of 19, decisive defeat | - |
@@ -24,8 +24,8 @@ those have no last turn, one has 3,000). One does not open.** The other 10 are o
 | [Bitterfrost III - Darkest Aeon](https://sleague.civfanatics.com/index.php/Bitterfrost_III_-_Darkest_Aeon) | turn 500 | - | - |
 | [Bitterfrost IV - Age Of The Warrior](https://sleague.civfanatics.com/index.php/Bitterfrost_IV_-_Age_Of_The_Warrior) | turn 250 | - | - |
 | [Bitterfrost V - Thunder on the Tundra](https://sleague.civfanatics.com/index.php/Bitterfrost_V_-_Thunder_on_the_Tundra) | turn 360 | - | - |
-| [Burma Campaign](https://sleague.civfanatics.com/index.php/Burma_Campaign) | turn 23 of 68 | - | 8 ToTPP rules |
-| [Caesar's Gallic Wars](https://sleague.civfanatics.com/index.php/Caesar%27s_Gallic_Wars) | turn 106 | 3 of 76, decisive defeat | its events are in Lua, 9 ToTPP rules |
+| [Burma Campaign](https://sleague.civfanatics.com/index.php/Burma_Campaign) | turn 23 of 68 | - | 10 ToTPP rules |
+| [Caesar's Gallic Wars](https://sleague.civfanatics.com/index.php/Caesar%27s_Gallic_Wars) | turn 106 | 3 of 76, decisive defeat | its events are in Lua, 12 ToTPP rules |
 | [Cradle of Blood (COMPLETE)](https://sleague.civfanatics.com/index.php/Cradle_of_Blood) | turn 1196 in 240 s, no last turn set | - | - |
 | [Cradle of Blood (HEARTLAND)](https://sleague.civfanatics.com/index.php/Cradle_of_Blood) | turn 1329 in 240 s, no last turn set | - | - |
 | [Dictator II - Final Battle v2.1](https://sleague.civfanatics.com/index.php/Dictator_II_-_Final_Battle_v2.1) | turn 120 | 0 of 7, decisive defeat | videos (23) |
@@ -45,11 +45,11 @@ those have no last turn, one has 3,000). One does not open.** The other 10 are o
 | [Red October - The Russian Civil War](https://sleague.civfanatics.com/index.php/Red_October_-_The_Russian_Civil_War) | turn 48 | 2 of 51, decisive defeat | EnableTechnology (1), videos (1), 6 ToTPP rules |
 | [SubWar](https://sleague.civfanatics.com/index.php/SubWar) | turn 785 in 240 s, no last turn set | - | - |
 | [The Eurasian Wars](https://sleague.civfanatics.com/index.php/The_Eurasian_Wars) | turn 60 | - | - |
-| [The Korean War (Alpha)](https://sleague.civfanatics.com/index.php/The_Korean_War_(Alpha)) | turn 38 | 25 of 34, marginal victory | 12 ToTPP rules |
-| [The Korean War Redux](https://sleague.civfanatics.com/index.php/The_Korean_War_Redux) | turn 38 | 37 of 96, marginal defeat | 13 ToTPP rules |
+| [The Korean War (Alpha)](https://sleague.civfanatics.com/index.php/The_Korean_War_(Alpha)) | turn 38 | 25 of 34, marginal victory | 14 ToTPP rules |
+| [The Korean War Redux](https://sleague.civfanatics.com/index.php/The_Korean_War_Redux) | turn 38 | 37 of 96, marginal defeat | 15 ToTPP rules |
 | [The Lost Colony](https://sleague.civfanatics.com/index.php/The_Lost_Colony) | turn 824 in 240 s, of 3000 | - | AlphaCentauriArrival (17), EnableTechnology (2), Transport (3), EndGameOverride (1), videos (1) |
 | [The River War v4.0](https://sleague.civfanatics.com/index.php/The_River_War_v4.0) | turn 60 | - | - |
-| [The Spanish Civil War ToTPP](https://sleague.civfanatics.com/index.php/The_Spanish_Civil_War_ToTPP) | turn 42 | 1 of 114, decisive defeat | 12 ToTPP rules |
+| [The Spanish Civil War ToTPP](https://sleague.civfanatics.com/index.php/The_Spanish_Civil_War_ToTPP) | turn 42 | 1 of 114, decisive defeat | 14 ToTPP rules |
 | [The Yugoslav Wars v2.0](https://sleague.civfanatics.com/index.php/The_Yugoslav_Wars_v2.0) | turn 126 | 56 of 82, draw | - |
 | [Total War 1941 - 1945 (TotalWar)](https://sleague.civfanatics.com/index.php/Total_War_1941_-_1945) | turn 47 | 10 of 54, decisive defeat | - |
 | [Total War 1941 - 1945 (TotalWar_BR)](https://sleague.civfanatics.com/index.php/Total_War_1941_-_1945) | turn 47 | 3 of 54, decisive defeat | - |
@@ -63,7 +63,9 @@ not mean that the game is the original's. A few events files have misspelt words
 
 **ToTPP rules** that are counted above and not followed: `AICapitalizationLimit`, `CityWallsDefense`, `CoastalFortressDefense`, `FortifyDefense`,
 `FortressDefense`, `ImpassableAir`, `LWPreserveVeterancy`, `MovementMultipliers`, `NavigableRiversIntercardinal`, `NoIncrementalRushBuy`,
-`ProductionCarryOver`, `SAMDefense`, `TerrainDefenseForAir`, `TradeGoldMultiplier`, `TradeScienceMultiplier`.
+`ProductionCarryOver`, `SAMDefense`, `TerrainDefenseForAir`, `TradeGoldMultiplier`, `TradeScienceMultiplier`. And the movement
+rows `RailroadMultiplier`, `RiverMultiplier` and `AlpineMultiplier` where they have one number (`RailroadMultiplier, 4`): only the
+form with two (`RailroadMultiplier, 1,5`) is read. Of the installed scenarios Bronze Age and Constantine have that form.
 
 **Lua:** Caesar's Gallic Wars has its events in `events.lua`; the War of Independence has an empty `events.txt` and offers Lua files
 apart. Both play here without their events.
