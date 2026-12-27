@@ -1,0 +1,61 @@
+# Test of Time scenarios in the lab
+
+Goal: this lab copy opens, shows and plays one-map scenarios of Civilization II: Test of Time (ToT), first the Fall
+of Rome, with the computer in every seat. The Multiplayer Gold game (MGE) stays byte for byte what it is.
+Knowledge of the formats comes from [ToTEngine](https://github.com/diegoami/totengine) (MIT, same owner). No game file is
+in this repository, and the original program was not run for anything below.
+
+## What was there (stage 1, measured)
+
+* `save_read_game` (`src/game/retvals.cpp`) stops at the version word: anything above `0x2c` is answered with
+  `LOADNEWSAVE`. ToT files say `0x32` (ToTPP: `0x33`). Without that check the game record would already be read from the
+  wrong place: ToT has its 640 bytes of transport settings at byte 12.
+* Installed one-map scenarios and what they need of MGE's tables:
+
+| Scenario | Map (limit 10,000 squares here) | Units (2,048) | Cities (256) | Highest unit type (61) | Highest region (63) |
+| --- | --- | --- | --- | --- | --- |
+| Fall of Rome | 9,000 | 710 | 146 | 61 | 47 |
+| Bronze Age 1200 BC | 9,976 | 453 | 131 | 59 | 45 |
+| Hannibal | 9,000 | 478 | 102 | 61 | 46 |
+| Constantine | 7,500 | 680 | 86 | 60 | 47 |
+| Roman Civil Wars | 9,100 | 618 | 159 | **62** | 24 |
+| Midgard (4 maps) | 9,943 a map | 75 | 8 | **79** | **255** |
+| Warring States (2 maps, `0x33`) | **28,000** | 1,441 | 120 | **188** | **83** |
+
+* The events of the Fall of Rome (64) use only triggers and actions that MGE's machine has.
+* The road multiplier is a rule of MGE already (`cosmic.road_move_mult`, 70 places in 17 files). ToTPP's four separate
+  multipliers need another cost for road, rail, river and alpine steps in three places only.
+* The sheets have nearly the same grid: cities the same, units in cells of 65 x 65 instead of 65 x 49, terrain with three
+  pictures of a kind instead of two. They are 24-bit BMP, the game draws in 8 bits.
+
+## The way taken
+
+**The file is converted in memory into the form `0x2c` when it is opened**, and the game's own loader reads the result. The
+first four scenarios fit MGE's tables as they are, so no record grows and no index changes meaning in the 846 uses of
+`unit_types[]`, the 464 of the improvement numbers or the save format. Native ToT records would touch every one of them and
+every ordinary replay. The price: 80 unit types, more than 64 regions and several maps need wider tables, later.
+
+What changes, by file:
+
+| Where | What |
+| --- | --- |
+| `src/game/tot.cpp` (new) | the converter, the switch, ToT's own rules, the sheets |
+| `src/game/retvals.cpp` | one call, where the version is read |
+| `src/auto/civ.cpp` | the improvement and the order that MGE does not have are skipped; `@COSMIC2`, `@UNITS_ADVANCED` |
+| `src/auto/graphics.cpp` | the sheets' cells |
+| `src/auto/unit_move.cpp`, `map.cpp` | step costs |
+| `src/auto/game_events.cpp` | what a ToT event says more than an MGE one |
+
+The switch is `tot_active`: set when the file opened is a ToT file, or lies in a folder whose `Rules.txt` has a section only
+ToT has. Everything else is behind it.
+
+## How MGE is kept the same
+
+There is no Docker and no recording of the original here, so three things are run before and after:
+
+* `make test` with a stand-in for `tools/dk`: 11,095 recorded calls and all source probes.
+* All 44 scripts of `harness/scripts` on the untouched build of `4a0a270` and on the new one, compared by every screenshot,
+  the `rand()` trace and the sound log. Two runs of the old build agree in all 44 (733 screenshots, 107,825 lines of trace).
+  `actions` and `conquest` end in a crash in both: they name units and cities of a save that is not installed here.
+* Not run: `native-suite` (needs the original's recordings), the browser tests, and the fixed prefix of `LAB.md` (its save is
+  in another repository).
