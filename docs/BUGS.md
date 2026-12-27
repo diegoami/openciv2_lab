@@ -1079,6 +1079,11 @@ for good and keeps the original's results:
   the 16 commodity names (`city_process_production_caravan_dialog`, city_production.cpp). The
   dialog is asked again, as for a slot no longer offered, and only goods 0 to 15 are offered
   (from ymzuowei's fork, CIV2-B023; tests/caravan_goods_test.cpp).
+- A `CHANGETERRAIN` event with a `terraintype` above 10: the parser's check of it is always true
+  (`ScenarioEvents::parse_action_change_terrain`), and the original wrote the number on the map,
+  whose squares then index the terrain tables with it; OpenCiv2 refused every save made after it.
+  The event leaves the squares as they are (`ScenarioEvents::action_change_terrain`,
+  game_events.cpp; `tests/event_terrain_test.cpp`).
 - `net_send_message`'s stack buffers, too small for the largest messages.
 - Receive envelopes, discovery/chat payloads and diagnostic reads:
   [evidence, focused regression and remaining work](bugfix-evidence-network.md).

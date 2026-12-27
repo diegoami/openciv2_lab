@@ -1088,6 +1088,12 @@ int ScenarioEvents::action_change_terrain(ScenarioEvent *event)
   int rect_y[4];
   int rect_x[4];
   
+  /* a number that is no terrain (the parser takes any): the original wrote
+     it on the map, whose squares then index the terrain tables with it, and
+     a save with them is refused.  Every mode (docs/BUGS.md, memory errors) */
+  if ((event->terrain_type < 0) || (TERRAIN_COUNT <= event->terrain_type)) {
+    return 0;
+  }
   changed = 0;
   for (i = 0; i < 4; i++) {
     rect_x[i] = event->terrain_rect[i * 2];
