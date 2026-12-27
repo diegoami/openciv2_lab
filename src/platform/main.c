@@ -324,6 +324,8 @@ int main(int argc, char **argv)
                 setenv("CIV2_START", "new", 1);         /* src/game/start.cpp */
             else if (!strcasecmp(argv[k], "--hotseat"))
                 setenv("CIV2_START", "hotseat", 1);
+            else if (!strcasecmp(argv[k], "--watch"))
+                setenv("CIV2_WATCH", "1", 1);           /* (lab) src/game/watch.cpp */
             else if (!strncasecmp(argv[k], "--load=", 7) || !strncasecmp(argv[k], "--map=", 6)) {
                 char v[1100];
                 if (argv[k][2] == 'm' || argv[k][2] == 'M')

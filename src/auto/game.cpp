@@ -2167,11 +2167,7 @@ uint __cdecl game_handle_game_over(void)
   
   quit = 0;
   if (watch_on() != 0) {  /* (lab) */
-    quit = watch_game_over(game_over_reason);
-    if (quit == 0) {
-      game_over_reason = 0;
-      return 0;
-    }
+    watch_game_over(game_over_reason);
   }
   switch(game_over_reason) {
   case 1:
@@ -2205,8 +2201,10 @@ uint __cdecl game_handle_game_over(void)
   powergraph_show();
   if ((game.game_flags & GAME_OVER_SCORED) == 0) {
     civ_score_window_show(human_civ[0]);
+    if (watch_on() == 0) {  /* (lab) nobody's reign, and not for the Hall of Fame */
     civ_rating_window_show(human_civ[0]);
     hall_of_fame_add_entry(human_civ[0]);
+    }
   }
   }
   if (game.multiplayer == '\0') {
@@ -2227,6 +2225,9 @@ uint __cdecl game_handle_game_over(void)
     }
   }
   else {
+    quit = 1;
+  }
+  if (watch_on() != 0) {  /* (lab) a watched game is over at its end */
     quit = 1;
   }
   game_over_reason = 0;
@@ -2415,6 +2416,7 @@ void __cdecl game_play_loop(void)
   int quit;
   int bot_lost;  /* (port) */
   
+  ON_SCOPE_EXIT(watch_stop());  /* (lab) */
   views_hidden = 0;
   pbem_saved = false;
   saved_human_civ = 0;

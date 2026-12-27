@@ -600,6 +600,13 @@ int setup_choose_game(int argc, char **argv, char *game, size_t size)
 #else
             putenv(strdup(kv));
 #endif
+        } else if (same_flag(argv[i], "--watch")) {
+            /* (lab) a game that plays itself (docs/TOT.md), as CIV2_WATCH */
+#ifdef _WIN32
+            _putenv("CIV2_WATCH=1");
+#else
+            putenv("CIV2_WATCH=1");
+#endif
         } else if (same_flag(argv[i], "--new") || same_flag(argv[i], "--hotseat") || !strncmp(argv[i], "--load=", 7) || !strncmp(argv[i], "--LOAD=", 7) ||
                    !strncmp(argv[i], "--map=", 6) || !strncmp(argv[i], "--MAP=", 6)) {
             /* the game started without its menus (docs/BOTS.md): --new a

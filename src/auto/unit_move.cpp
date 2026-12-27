@@ -2,6 +2,7 @@
  * (tools/gen_c.py, now edited directly), in address order. */
 #include "auto_common.h"
 #include "tot.h"
+#include "watch.h"
 
 /* Part of unit_move_dir (0059062c): a caravan or diplomat entering a human player's
    city is first shown stepping in and back. */
@@ -1263,10 +1264,12 @@ static int unit_move_dir_step(UnitMoveDir *m)
   }
   unit_move_dir_viewers(unit,civ,x2,y2,city,step_cost,unit_domain,civ_sees,civ_animates);
   unit_move_dir_landing_alert(unit,civ,civ2,x2,y2,x3,y3,src_is_ocean,dst_is_ocean,civ_sees);
+  watch_move(unit,x3,y3,x2,y2,(int)dir);  /* (lab) */
   net_send_state_diff(0xff,2,0,0,1);
   if (((game.multiplayer < 3) || (net.host_flag != '\0')) ||
      ((1 << (civ3 & 0x1f) & (uint)game.human_players) == 0)) {
     has_hut = unit_move_dir_relocate(unit,civ2,x2,y2,x3,y3,dir,dst_is_ocean,civ_sees,civ_animates);
+    watch_moved(x3,y3,x2,y2);  /* (lab) */
   }
   else {
     has_hut = unit_move_dir_relocate_via_host(unit,civ,civ2,x2,y2,x3,y3,dir,dst_is_ocean,lock_id,civ_sees,

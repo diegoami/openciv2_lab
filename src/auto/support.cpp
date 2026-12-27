@@ -1,6 +1,7 @@
 /* The game, memory, lists, random numbers, debugging and errors: functions translated from the original
  * (tools/gen_c.py, now edited directly), in address order. */
 #include "auto_common.h"
+#include "watch.h"
 
 /* 00414f02 auto */
 void __cdecl int_pairs_bubble_sort(int count,i32 *values,i32 *keys)
@@ -599,6 +600,9 @@ void __cdecl win_drain_input_msgs(void)
   } while (got_msg != 0);
   do {
     got_msg = PeekMessageA(&msg,(HWND)0x0,0x100,0x108,1);
+    if ((got_msg != 0) && (msg.message == 0x100)) {
+      watch_key((int)msg.wParam);  /* (lab) a watcher's key is not lost */
+    }
   } while (got_msg != 0);
   return;
 }
@@ -618,6 +622,9 @@ i32 __cdecl win_dispatch_one_message(void)
       avi_update_current_frame();
     }
     dispatched = 0;
+  }
+  else if ((msg.message == 0x100) && (watch_key((int)msg.wParam) != 0)) {
+    dispatched = 1;  /* (lab) a key of a watched game, whatever window it was for */
   }
   else {
     TranslateMessage(&msg);

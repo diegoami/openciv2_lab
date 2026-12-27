@@ -2,6 +2,7 @@
  * (tools/gen_c.py, now edited directly), in address order. */
 #include "auto_common.h"
 #include "tot.h"
+#include "watch.h"
 
 /* 0057e2c3 auto */
 int __cdecl unit_attack_strength(int unit)
@@ -1368,6 +1369,7 @@ i32 __cdecl unit_resolve_attack(int unit,int dir,int execute)
 {
   byte civ4;
   byte civ5;
+  int watched;
   bool any_viewer;
   bool explosion_shown;
   bool barbarian_ransom;
@@ -1544,6 +1546,7 @@ i32 __cdecl unit_resolve_attack(int unit,int dir,int execute)
     }
   }
   any_viewer = unit_resolve_attack_viewers(unit,unit2,civ,civ2,civ_sees);
+  watched = watch_battle(unit,unit2,x,y,dir);  /* (lab) */
   if (any_viewer) {
     unit_resolve_attack_show_start(unit,unit2,civ,civ2,x,y,x2,y2,civ_sees);
     unit_resolve_attack_announce(unit,unit2,civ,civ2,civ5,x,y,x2,y2,improvement,sdi_bonus,scramble_msg,
@@ -1563,6 +1566,9 @@ i32 __cdecl unit_resolve_attack(int unit,int dir,int execute)
     attacker_won = unit_resolve_attack_fight(unit,unit2,x,y,x2,y2,attack_power,defense2,att_firepower,
                                              def_firepower,defender_reroll,any_viewer,explosion_kind,
                                              civ_sees,explosion_shown);
+  }
+  if (watched != 0) {  /* (lab) */
+    watch_battle_over(x,y,x2,y2,(int)attacker_won,unit_resolve_attack_sound(unit,unit2));
   }
   if (attacker_won == 0) {
     turn_flags.active_unit_lost_in_combat = 1;

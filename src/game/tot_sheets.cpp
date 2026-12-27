@@ -5,6 +5,7 @@
  * what ToT's lacks, in the numbers of that palette; then the game cuts its
  * sprites from it as always.
  */
+#include <math.h>
 #include <stdio.h>
 #include <string.h>
 #include <vector>
@@ -66,26 +67,51 @@ static bool read_bmp(const char *name, Picture &p)
 /* A colour as ToT's 16-bit surfaces hold it, by which it tells the hidden ones. */
 static int rgb555(u32 c) { return (c >> 19 & 31) << 10 | (c >> 11 & 31) << 5 | (c >> 3 & 31); }
 
+/* A colour as the eye compares them (CIE L*a*b*, D65). */
+struct Lab {
+    float l, a, b;
+    Lab() : l(0), a(0), b(0) {}
+    explicit Lab(u32 c)
+    {
+        float r = linear(c >> 16 & 255), g = linear(c >> 8 & 255), v = linear(c & 255);
+        float x = curve((0.4124f * r + 0.3576f * g + 0.1805f * v) / 0.9505f);
+        float y = curve(0.2126f * r + 0.7152f * g + 0.0722f * v);
+        float z = curve((0.0193f * r + 0.1192f * g + 0.9505f * v) / 1.089f);
+        l = 116 * y - 16;
+        a = 500 * (x - y);
+        b = 200 * (y - z);
+    }
+    static float linear(int v)
+    {
+        float s = v / 255.0f;
+        return s <= 0.04045f ? s / 12.92f : powf((s + 0.055f) / 1.055f, 2.4f);
+    }
+    static float curve(float t) { return t > 0.008856f ? cbrtf(t) : 7.787f * t + 16 / 116.0f; }
+};
+
 struct Overlay {
     DibSurface *surface;
     const Picture &from;
-    u8 palette[COLORS * 3];
+    Lab palette[COLORS];
     u8 nearest_to[0x8000];                    /* the palette's nearest to a 15-bit colour, 0: not looked for yet */
 
     Overlay(DibSurface *s, const Picture &p, GamePalette *pal) : surface(s), from(p)
     {
-        pal->get_rgb(palette, FIRST, COLORS);
+        u8 rgb[COLORS * 3];
+        pal->get_rgb(rgb, FIRST, COLORS);
+        for (int i = 0; i < COLORS; i++)
+            palette[i] = Lab((u32)rgb[3 * i] << 16 | rgb[3 * i + 1] << 8 | rgb[3 * i + 2]);
         memset(nearest_to, 0, sizeof nearest_to);
     }
     u8 nearest(u32 c)
     {
         u8 &known = nearest_to[rgb555(c)];
         if (!known) {
-            int r = c >> 16 & 255, g = c >> 8 & 255, b = c & 255, best = 0x7fffffff;
+            Lab want(c);
+            float best = 1e30f;
             for (int i = 0; i < COLORS; i++) {
-                int dr = palette[3 * i] - r, dg = palette[3 * i + 1] - g, db = palette[3 * i + 2] - b;
-                int mean = (palette[3 * i] + r) / 2;    /* (weights by how red both are: closer to what the eye sees than plain ones) */
-                int away = ((512 + mean) * dr * dr >> 8) + 4 * dg * dg + ((767 - mean) * db * db >> 8);
+                float dl = palette[i].l - want.l, da = palette[i].a - want.a, db = palette[i].b - want.b;
+                float away = dl * dl + da * da + db * db;
                 if (away < best) {
                     best = away;
                     known = (u8)(FIRST + i);

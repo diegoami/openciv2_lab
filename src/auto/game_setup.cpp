@@ -1,6 +1,8 @@
 /* The game, setting up a game: the new-game, scenario, hot-seat, network and play-by-email dialogs: functions translated from the original
  * (tools/gen_c.py, now edited directly), in address order. */
 #include "auto_common.h"
+#include "tot.h"
+#include "watch.h"
 
 /* 00419170 auto */
 i32 __cdecl setup_hotseat_game(void)
@@ -438,7 +440,7 @@ int __cdecl setup_start_scenario(void)
   iptr gov;
   i8 dst[256];
   int level;
-  int option_civs[8];
+  int option_civs[9];
   int started;
   
   Dialog dlg(0x4000);
@@ -514,11 +516,25 @@ int __cdecl setup_start_scenario(void)
           requested_option = (int)option->id;
       }
     }
+    if ((tot.active != 0) && (requested_seat == 0)) {  /* (lab) */
+      option = dlg.add_option("Watch: the computer plays every civilization",8,0);
+      option_civs[(uint)option->id] = 8;
+    }
     if (requested_seat && requested_option < 0)
       return 1;
     if (requested_seat)
       dlg.set_default_choice((uint)requested_option);
     choice = dlg.show_modal(0);
+    if ((-1 < choice) && (option_civs[choice] == 8)) {  /* (lab) seen from the civ whose objectives count */
+      watch_start();
+      saved_turn.civ = (i8)human_civ[0];
+      turn_loop.resume_civ = (i8)human_civ[0];
+      saved_turn.resume_new_game = 1;
+      turn_resume_new_game = 1;
+      result = 0;
+      started = 1;
+      break;
+    }
     if (-1 < choice) {
       saved_turn.civ = (i8)human_civ[0];
       turn_loop.resume_civ = (i8)human_civ[0];

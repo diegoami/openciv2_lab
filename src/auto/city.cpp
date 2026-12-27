@@ -2,6 +2,7 @@
  * (tools/gen_c.py, now edited directly), in address order. */
 #include "auto_common.h"
 #include "tot.h"
+#include "watch.h"
 #include "lang.h"
 
 /* 004100cf auto */
@@ -5181,6 +5182,7 @@ void __cdecl city_capture_aftermath(uptr city,int civ,int capture_mode)
   
   Dialog dialog2(0x4000);
   civ2 = (iptr)cities[city].owner;
+  watch_city_taken((int)city,civ);  /* (lab) */
   x2 = (int)cities[city].x;
   y = (int)cities[city].y;
   if (capture_mode < 2) {

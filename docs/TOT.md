@@ -119,3 +119,29 @@ board it ends with. `ROMFALL.scn`, 111 turns, about eight seconds each:
 The same seed gives the same game (whole board and log). No unit stands on closed ground, no stack is broken, and no city
 completed a unit its civ may not build: in seed 7 all 78 such units came from events or from partisans. These games say how
 the original's MGE rules and AI play this board in the lab; they say nothing about the original Test of Time.
+
+## Stage 5: watching
+
+**From the menu:** Begin Scenario, a ToT scenario, and the last choice of its list, "Watch: the computer plays every
+civilization". **From the command line:** `build/OpenCiv2 --watch '--load=FallRome\ROMFALL.scn'` (`CIV2_WATCH=1`), which
+also works with a saved game and with MGE's own scenarios. The scenario's folder stands in the MGE game folder.
+
+| Key | |
+| --- | --- |
+| Space, P | stop, and go on |
+| N | one more turn, then stop |
+| 1 to 4, + and - | slow, normal, fast, fastest |
+| Z, X and the menus View, World, Civilopedia, Game Options, Quit | as always; what would play is locked |
+
+The title says date, turn, whose turn it is and the speed. The whole map is shown. The map goes to battles, to cities that are
+taken and to nothing else; steps are drawn where one is already looking (slow and normal). Each civ has a share of the
+turn's time, so that not all of a hundred battles are shown; a city taken and what an event says always are, in a box that
+closes by itself. At the end come the power graph and the score, and nothing goes into the Hall of Fame. Measured in a
+window at the first turns: normal 35 s a turn, fast 13 s, fastest 3 s.
+
+`src/game/watch.cpp` only draws, waits and closes boxes. **A game that is shown ends like the same game played blind**: whole
+board equal for seeds 7, 1 and 23, 111 turns, at normal speed (`CIV2_WATCH_DUMP`, and `CIV2_WATCH_TRACE=DIR` for the board
+before every civ's turn). The original's own way of showing a battle could not be used for that: it marks the attacker as
+seen and takes it off the map, and the AI plays by both.
+
+A watched game cannot be saved.

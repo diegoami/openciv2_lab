@@ -2,6 +2,7 @@
  * (tools/gen_c.py, now edited directly), in address order. */
 #include "auto_common.h"
 #include "tot.h"
+#include "watch.h"
 #include "../platform/hd.h"
 #include "hd_game.h"
 void hd_bind_terrain(void);
@@ -2611,7 +2612,7 @@ gfx_draw_unit(DibSurface *surface,int unit,uint draw_flags,int px,int py,int zoo
     order_char = order_names[order].key;
   }
   else if (order == 0xb) {
-    if ((game.reveal_map == '\0') ||
+    if (((game.reveal_map == '\0') && (watch_on() == 0)) ||
        ((1 << ((byte)civ & 0x1f) & (uint)game.human_players) != 0)) {
       if ((1 << ((byte)civ & 0x1f) & (uint)game.human_players) == 0) {
         order_char = '-';
@@ -2789,7 +2790,7 @@ gfx_draw_city(DibSurface *surface,int city,uint draw_flags,int px,int py,int zoo
   if ((tmp != 0) && (tmp = civ_has_advance(civ,ADV_ELECTRONICS), tmp != 0)) {
     style2 = 5;
   }
-  if ((((human_civ[0] == civ) || (game.reveal_map != '\0')) ||
+  if ((((human_civ[0] == civ) || ((game.reveal_map != '\0') || (watch_on() != 0))) ||
       (((game.game_flags & GAME_SCENARIO) != 0 && ((scenario.flags[0] & 8) != 0)))) || ((draw_flags & 0x1000) != 0))
   {
     shown_size = cities[city].size;

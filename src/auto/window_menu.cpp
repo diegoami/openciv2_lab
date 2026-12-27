@@ -1,6 +1,7 @@
 /* The game, windows: the menu bar and its commands: functions translated from the original
  * (tools/gen_c.py, now edited directly), in address order. */
 #include "auto_common.h"
+#include "watch.h"
 #include "lang.h"
 #include "../platform/hd.h"
 
@@ -869,6 +870,10 @@ void __cdecl menu_command(i32 menu,int cmd)
   SHORT shift_state;
   int result;
   
+  if (watch_menu(cmd) != 0) {  /* (lab) */
+    return;
+  }
+  ON_SCOPE_EXIT(watch_menu_done());
   result = XD_InFlushSendBuffer();
   if ((((((((result == 0) && (net.unit_create_busy == 0)) && (net.unit_delete_busy == 0)) &&
          ((net.city_create_busy == 0 && (net.city_delete_busy == 0)))) && (net.lock_map_busy == 0)) &&

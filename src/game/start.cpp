@@ -10,6 +10,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include "game.h"
+#include "watch.h"
 
 /* (read as the program starts: see bot.cpp's bot_command) */
 static const char *const start_env = getenv("CIV2_START");
@@ -43,6 +44,7 @@ EXTERN_C int start_main_menu_choice(void)
         return -1;
     }
     menu_done = 1;
+    watch_init();                       /* (lab) */
     if (!start_env || !*start_env)
         return -1;
     if (start_scenario_seat()) {

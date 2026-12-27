@@ -2,6 +2,10 @@
  * (tools/gen_c.py, now edited directly), in address order. */
 #include "auto_common.h"
 #include "tot.h"
+#include "watch.h"
+
+/* the map shows only what the player knows ((lab) a watcher sees all of it) */
+#define MAP_HIDDEN ((game.reveal_map == '\0') && (watch_on() == 0))
 #include "../platform/hd.h"
 #include "hd_game.h"
 
@@ -143,13 +147,13 @@ i32 __cdecl minimap_tile_color(int x,int y)
   }
   else {
     visible = tile_visible_to(x,y,(*(i8 *)&human_civ));
-    if ((visible == 0) && (game.reveal_map == '\0')) {
+    if ((visible == 0) && (MAP_HIDDEN)) {
       color2 = 10;
     }
     else {
       city = city_at(x,y);
       if ((city < 0) ||
-         (((game.reveal_map == '\0' &&
+         (((MAP_HIDDEN &&
            ((1 << ((byte)(*(i8 *)&human_civ) & 0x1f) & (int)(char)cities[city].known_to) == 0)) &&
           ((int)cities[city].owner != ((*(i8 *)&human_civ) & 0xffU))))) {
         if ((((blink.unit_active == '\0') || ((moving_units_mode == 0) != (bool)blink.unit_phase)) ||
@@ -915,6 +919,10 @@ void MapView::update_title()
   int view;
   uint mode;
   
+  if ((map_view_index == 0) && (watch_title() != 0)) {  /* (lab) */
+    set_caption(watch_title());
+    return;
+  }
   mode = (uint)((open_u & 0x10000) != 0);
   if ((open_u & 0x20000) != 0) {
     mode += 2;
@@ -1979,7 +1987,7 @@ void MapView::draw_tile_city(i32 screen_x,int screen_y,int x,int y)
         visible2 = 1;
       }
     }
-    if (((visible2 != 0) || (game.reveal_map != '\0')) ||
+    if (((visible2 != 0) || (!MAP_HIDDEN)) ||
        (((game.game_flags & GAME_SCENARIO) != 0 && ((scenario.flags[0] & 8) != 0)))) {
       gfx_draw_city(this,city,0,screen_x,screen_y - half_tile_height_u,
                          (int)(short)zoom_u);
@@ -2100,7 +2108,7 @@ void MapView::draw_tile_units(i32 screen_x,int screen_y,int x,int y)
             visible2 = 1;
           }
         }
-        if ((visible2 != 0) || (game.reveal_map != '\0')) {
+        if ((visible2 != 0) || (!MAP_HIDDEN)) {
           draw_stack_unit(unit,screen_x,draw_y);
         }
       }
@@ -2228,7 +2236,7 @@ void MapView::draw_city_names(i32 center_x,i32 center_y,int radius)
               visible2 = 1;
             }
           }
-          if (game.reveal_map != '\0') {
+          if (!MAP_HIDDEN) {
             visible2 = 1;
           }
           if (visible2 != 0) {
@@ -2425,7 +2433,7 @@ void MapView::redraw_area(i32 tile_x,i32 tile_y,i32 radius, int viewer_civ,int d
   
   if (turn_loop.active != '\0') {
     net.map_redraw_busy = 1;
-    if (game.reveal_map == '\0') {
+    if (MAP_HIDDEN) {
       civ = viewer_civ;
     }
     else {
@@ -2475,7 +2483,7 @@ void MapView::redraw(int viewer_civ,int do_blit)
     layout();
     update_layout();
     this->FrameWindow::draw_caption();
-    if (game.reveal_map == '\0') {
+    if (MAP_HIDDEN) {
       civ = viewer_civ;
     }
     else {
