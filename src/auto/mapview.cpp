@@ -1,6 +1,7 @@
 /* The game, the map windows: drawing, scrolling, the mini map: functions translated from the original
  * (tools/gen_c.py, now edited directly), in address order. */
 #include "auto_common.h"
+#include "tot.h"
 #include "../platform/hd.h"
 #include "hd_game.h"
 
@@ -2273,6 +2274,7 @@ void MapView::tile_radius_rect(i32 tile_x,i32 tile_y,int radius,RECT *out_rect)
 {
   i8 rect[16];
   int width2;
+  int height;
   int top;
   int left;
   
@@ -2280,7 +2282,12 @@ void MapView::tile_radius_rect(i32 tile_x,i32 tile_y,int radius,RECT *out_rect)
   top -= (radius * 2 + 1) * half_tile_height_u;
   left += half_tile_width_u * radius * -2;
   width2 = (radius * 2 + 1) * tile_width_u;
-  rect_set_xywh((RECT *)rect,left,top,width2,(radius * 4 + 3) * half_tile_height_u);
+  height = (radius * 4 + 3) * half_tile_height_u;
+  if (tot.tall_units != 0) {  /* (lab) ToT's units reach half a square higher */
+    top -= half_tile_height_u;
+    height += half_tile_height_u;
+  }
+  rect_set_xywh((RECT *)rect,left,top,width2,height);
   IntersectRect(out_rect,(RECT *)rect,(RECT *)&client_rect);
   return;
 }
@@ -2297,13 +2304,18 @@ void MapView::draw_tile_radius(int center_x,int center_y,int radius,i32 civ)
   uint dy;
   uint dx;
   int row_extent;
+  uint rows;
   i8 clip_rect[16];
   
   tile_radius_rect(center_x,center_y,radius,(RECT *)clip_rect);
   set_clip((RECT *)clip_rect);
   extent = radius * 2 + 2;
-  for (dy = -extent; (int)dy <= (int)extent; dy++) {
-    if ((int)dy < 1) {
+  rows = extent;
+  if (tot.tall_units != 0) {  /* (lab) a row more above and below, for ToT's higher units */
+    rows++;
+  }
+  for (dy = -rows; (int)dy <= (int)rows; dy++) {
+    if ((int)dy < 1 && tot.tall_units == 0) {
       row_abs = ~dy + 1;
     }
     else {

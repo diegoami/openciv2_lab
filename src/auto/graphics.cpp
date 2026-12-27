@@ -1,9 +1,21 @@
 /* The game, graphics: sprites, surfaces, palettes, fonts: functions translated from the original
  * (tools/gen_c.py, now edited directly), in address order. */
 #include "auto_common.h"
+#include "tot.h"
 #include "../platform/hd.h"
 #include "hd_game.h"
 void hd_bind_terrain(void);
+
+/* (lab) A scenario folder's sheet: a Test of Time scenario's own (tot_load_sheet),
+   else the BMP as always. */
+static int gfx_load_scenario_sheet(DibSurface *surface,const char *filename,int first_color,int num_colors,GamePalette *palette)
+{
+  if (tot_load_sheet(surface,filename,palette) != 0) {
+    if (hd_on) hd_sheet_clear((void *)surface->bits);
+    return 1;
+  }
+  return gfx_load_bmp_640x480(surface,filename,first_color,num_colors,palette);
+}
 
 /* 00407f90 auto */
 int __cdecl rect_width(RECT *rect)
@@ -350,7 +362,7 @@ void __cdecl gfx_load_terrain_sprites(void)
   sprite_init(&blank_sprite);
   ON_SCOPE_EXIT(sprite_destroy(&blank_sprite));
   __chdir(((i8 *)&net_map_lock_slots_block.scenario_dir_path));
-  loaded = gfx_load_bmp_640x480(&gfx_sheet_surface_block.gfx_sheet_surface,str_terrain1_bmp,10,0xc0,(GamePalette *)&game_palette_block.game_palette);
+  loaded = gfx_load_scenario_sheet(&gfx_sheet_surface_block.gfx_sheet_surface,str_terrain1_bmp,10,0xc0,(GamePalette *)&game_palette_block.game_palette);
   if (loaded == 0) {
     loaded = ((DibSurface *)((i8 *)&gfx_sheet_surface_block.gfx_sheet_surface))->load_gif_file((const char *)&str_terrain1_gif,10,0xc0,(GamePalette *)&game_palette_block.game_palette);
     if (loaded == 0) {
@@ -443,7 +455,7 @@ void __cdecl gfx_load_terrain_sprites(void)
   }
   ((DibSurface *)((i8 *)&gfx_sheet_surface_block.gfx_sheet_surface))->release();
   __chdir(((i8 *)&net_map_lock_slots_block.scenario_dir_path));
-  loaded = gfx_load_bmp_640x480(&gfx_sheet_surface_block.gfx_sheet_surface,str_terrain2_bmp,10,0xc0,(GamePalette *)&game_palette_block.game_palette);
+  loaded = gfx_load_scenario_sheet(&gfx_sheet_surface_block.gfx_sheet_surface,str_terrain2_bmp,10,0xc0,(GamePalette *)&game_palette_block.game_palette);
   if (loaded == 0) {
     loaded = ((DibSurface *)((i8 *)&gfx_sheet_surface_block.gfx_sheet_surface))->load_gif_file((const char *)&str_terrain2_gif,10,0xc0,(GamePalette *)&game_palette_block.game_palette);
     if (loaded == 0) {
@@ -533,7 +545,7 @@ static void gfx_load_icons_sheet(void)
   int i;
 
   __chdir(((i8 *)&net_map_lock_slots_block.scenario_dir_path));
-  loaded = gfx_load_bmp_640x480(&gfx_sheet_surface_block.gfx_sheet_surface,str_icons_bmp,10,0xc0,(GamePalette *)&game_palette_block.game_palette);
+  loaded = gfx_load_scenario_sheet(&gfx_sheet_surface_block.gfx_sheet_surface,str_icons_bmp,10,0xc0,(GamePalette *)&game_palette_block.game_palette);
   if (loaded == 0) {
     loaded = ((DibSurface *)((i8 *)&gfx_sheet_surface_block.gfx_sheet_surface))->load_gif_file((const char *)&str_icons_gif,10,0xc0,(GamePalette *)&game_palette_block.game_palette);
     if (loaded == 0) {
@@ -734,7 +746,7 @@ static void gfx_load_people_sheet(void)
   int row;
 
   __chdir(((i8 *)&net_map_lock_slots_block.scenario_dir_path));
-  loaded = gfx_load_bmp_640x480(&gfx_sheet_surface_block.gfx_sheet_surface,str_people_bmp,10,0xc0,(GamePalette *)&game_palette_block.game_palette);
+  loaded = gfx_load_scenario_sheet(&gfx_sheet_surface_block.gfx_sheet_surface,str_people_bmp,10,0xc0,(GamePalette *)&game_palette_block.game_palette);
   if (loaded == 0) {
     loaded = ((DibSurface *)((i8 *)&gfx_sheet_surface_block.gfx_sheet_surface))->load_gif_file((const char *)&str_people_gif,10,0xc0,(GamePalette *)&game_palette_block.game_palette);
     if (loaded == 0) {
@@ -924,7 +936,7 @@ void __cdecl gfx_load_city_sprites(void)
   int size_idx;
   
   __chdir(((i8 *)&net_map_lock_slots_block.scenario_dir_path));
-  cell_x = gfx_load_bmp_640x480(&gfx_sheet_surface_block.gfx_sheet_surface,str_cities_bmp,10,0xc0,(GamePalette *)&game_palette_block.game_palette);
+  cell_x = gfx_load_scenario_sheet(&gfx_sheet_surface_block.gfx_sheet_surface,str_cities_bmp,10,0xc0,(GamePalette *)&game_palette_block.game_palette);
   if (cell_x == 0) {
     cell_x = ((DibSurface *)((i8 *)&gfx_sheet_surface_block.gfx_sheet_surface))->load_gif_file((const char *)&str_cities_gif,10,0xc0,(GamePalette *)&game_palette_block.game_palette);
     if (cell_x == 0) {
@@ -966,6 +978,11 @@ void __cdecl gfx_load_city_sprites(void)
     civ_primary_colors_block.civ_colors[civ].mid = color;
     color = ((DibSurface *)((i8 *)&gfx_sheet_surface_block.gfx_sheet_surface))->get_pixel(flag_x,0x1a7);
     civ_primary_colors_block.civ_colors[civ].secondary = color;
+    if ((tot.active != 0) && (tot.civ_primary[civ] != 0)) {
+      civ_primary_colors_block.civ_colors[civ].primary = tot.civ_primary[civ];
+      civ_primary_colors_block.civ_colors[civ].mid = tot.civ_mid[civ];
+      civ_primary_colors_block.civ_colors[civ].secondary = tot.civ_secondary[civ];
+    }
     flag_x += 0xf;
   }
   fortify_overlay_sprites_block.fortify_overlay_sprites[0].free();
@@ -990,8 +1007,9 @@ void __cdecl gfx_load_unit_sprites(void)
   int y2;
   int x2;
   
+  tot.tall_units = 0;  /* (lab) tot_load_sheet sets it */
   __chdir(((i8 *)&net_map_lock_slots_block.scenario_dir_path));
-  loaded = gfx_load_bmp_640x480(&gfx_sheet_surface_block.gfx_sheet_surface,str_units_bmp,10,0xc0,(GamePalette *)&game_palette_block.game_palette);
+  loaded = gfx_load_scenario_sheet(&gfx_sheet_surface_block.gfx_sheet_surface,str_units_bmp,10,0xc0,(GamePalette *)&game_palette_block.game_palette);
   if (loaded == 0) {
     loaded = ((DibSurface *)((i8 *)&gfx_sheet_surface_block.gfx_sheet_surface))->load_gif_file((const char *)&str_units_gif,10,0xc0,(GamePalette *)&game_palette_block.game_palette);
     if (loaded == 0) {
@@ -1010,13 +1028,18 @@ void __cdecl gfx_load_unit_sprites(void)
   x2 = 1;
   for (unit_type = 0; unit_type < 0x3f; unit_type++) {
     pollution_sprite_block.unit_sprites[unit_type].free();
-    sprite_grab_city_cell(&pollution_sprite_block.unit_sprites[unit_type],x2,y2);
+    if (tot.tall_units == 0) {
+      sprite_grab_city_cell(&pollution_sprite_block.unit_sprites[unit_type],x2,y2);
+    }
+    else {
+      pollution_sprite_block.unit_sprites[unit_type].grab_from_surface(&gfx_sheet_surface_block.gfx_sheet_surface,7,x2,y2,0x40,0x40);
+    }
     unit_sprite_scan_shield_offset(unit_type,x2,y2);
     col++;
     x2 += 0x41;
     if (8 < col) {
       col = 0;
-      y2 += 0x31;
+      y2 += tot.tall_units == 0 ? 0x31 : 0x41;
       x2 = 1;
     }
   }
@@ -2453,6 +2476,7 @@ gfx_draw_unit(DibSurface *surface,int unit,uint draw_flags,int px,int py,int zoo
   int side;
   u8 order_char;
   RECT hp_rect;
+  int rise;
   
   order_char = '\0';
   gfx_set_zoom_scale(zoom);
@@ -2469,6 +2493,8 @@ gfx_draw_unit(DibSurface *surface,int unit,uint draw_flags,int px,int py,int zoo
   }
   color_primary = civ_color_primary(civ);
   color_mid = civ_color_mid(civ);
+  rise = tot_unit_rise(zoom);  /* (lab) ToT's units are higher */
+  py -= rise;
   shield_x = gfx_zoom_scale(road_sprites_block.unit_shield_x_offsets[sprite_type],zoom);
   shield_x = px + shield_x;
   shield_y = gfx_zoom_scale(road_sprites_block.unit_shield_y_offsets[sprite_type],zoom);
@@ -2647,6 +2673,7 @@ gfx_draw_unit(DibSurface *surface,int unit,uint draw_flags,int px,int py,int zoo
     pollution_sprite_block.unit_sprites[sprite_type].draw_silhouette((RECT *)clip_silhouette,surface,px,
                py,0x1a);
   }
+  py += rise;
   if (units[unit2].orders == ORDER_FORTIFIED) {
     fortify_overlay_sprites_block.fortify_overlay_sprites[0].draw((RECT *)clip_fortify,surface,px,py);
   }

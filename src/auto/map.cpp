@@ -1,6 +1,7 @@
 /* The game, the world map: terrain, generation, visibility: functions translated from the original
  * (tools/gen_c.py, now edited directly), in address order. */
 #include "auto_common.h"
+#include "tot.h"
 
 /* 004087c0 auto */
 i32 __cdecl map_in_bounds(int x,int y)
@@ -5167,6 +5168,7 @@ map_animate_unit_move(int unit,int from_x,int from_y,int dir,int sound_id,int so
   i8 rect[16];
   int step_y[8];
   int saved_origin_x[8];
+  int rise;  /* (lab) how much higher a ToT unit stands (tot_unit_rise) */
   
   any_visible = 0;
   crt_vector_ctor_iterator(saved_bg,0x48,8,surface_ctor,surface_dtor);
@@ -5207,7 +5209,8 @@ map_animate_unit_move(int unit,int from_x,int from_y,int dir,int sound_id,int so
       if (from_sy <= to_sy) {
         tmp = from_sy;
       }
-      rect_top2[view] = tmp;
+      rise = tot_unit_rise((int)map_views_block.map_view_recs[view].zoom);
+      rect_top2[view] = tmp - rise;
       tmp = to_sx;
       if (to_sx <= from_sx) {
         tmp = from_sx;
@@ -5267,6 +5270,7 @@ map_animate_unit_move(int unit,int from_x,int from_y,int dir,int sound_id,int so
     for (frame2 = 0; frame2 < num_frames; frame2++) {
       for (view = 0; view < 8; view++) {
         if (view_active[view] != '\0') {
+          rise = tot_unit_rise((int)map_views_block.map_view_recs[view].zoom);
           tmp = map_views_block.map_view_recs[view].tile_in_view(from_x,from_y);
           if (((tmp == 0) || (map_views_block.map_view_recs[view].origin_x != saved_origin_x[view])) ||
              (map_views_block.map_view_recs[view].origin_y != saved_origin_y[view])) {
@@ -5281,9 +5285,9 @@ map_animate_unit_move(int unit,int from_x,int from_y,int dir,int sound_id,int so
                                cur_sx[view],cur_sy[view],
                                (int)map_views_block.map_view_recs[view].zoom,1);
             rect_set_xywh(&dirty_rect,cur_sx[view] + step[view] * -2,
-                               cur_sy[view] + step[view] * -2,
+                               cur_sy[view] + step[view] * -2 - rise,
                                step[view] * 4 + map_views_block.map_view_recs[view].tile_width
-                               ,step[view] * 4 +
+                               ,step[view] * 4 + rise +
                                 map_views_block.map_view_recs[view].unit_sprite_height);
             tmp = rect_left2[view];
             if (rect_left2[view] <= dirty_rect.left) {
@@ -5308,11 +5312,11 @@ map_animate_unit_move(int unit,int from_x,int from_y,int dir,int sound_id,int so
             map_views_block.map_view_recs[view].wnd_blit_surface_rect(&dirty_rect);
             gfx_copy_rect_clipped((saved_bg + view),&map_views_block.map_view_recs[view]
                                ,cur_sx[view] - rect_left2[view],
-                               cur_sy[view] - rect_top2[view],0,0,
-                               cur_sx[view],cur_sy[view],
+                               cur_sy[view] - rise - rect_top2[view],0,0,
+                               cur_sx[view],cur_sy[view] - rise,
                                map_views_block.map_view_recs[view].client_origin_x,map_views_block.map_view_recs[view].client_origin_y,
                                map_views_block.map_view_recs[view].tile_width,
-                               map_views_block.map_view_recs[view].unit_sprite_height);
+                               map_views_block.map_view_recs[view].unit_sprite_height + rise);
             cur_sx[view] += step_x[view];
             cur_sy[view] += step_y[view];
           }

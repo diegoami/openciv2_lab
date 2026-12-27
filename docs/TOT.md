@@ -73,3 +73,14 @@ region, wonder and scenario parameter, line by line.
 * Left out of the comparison on purpose, on both sides: bit `0x10` of a unit's owner (ToT marks some leaders with it, MGE has
   no place for it) and the "cheated" flag, which MGE's loader clears in every scenario. Building 35 (Transporter) is dropped.
   Events under way in a saved game (`EVNT`) are not read yet: the scenario's `Events.txt` is read from its start.
+
+## Stage 3: it looks right
+
+`tot_load_sheet` (`src/game/tot_sheets.cpp`) lays the scenario's `Terrain1`, `Terrain2`, `Cities`, `Icons`, `People` and
+`Units.bmp` over MGE's own sheets, in the numbers of MGE's palette; the game then cuts its sprites as always. Hidden are the
+colours ToT leaves out (magenta, its dull purple, a cell's first pixel, compared in 15 bits). Units are 64 x 64, so the map
+draws and redraws half a square higher (`tot.tall_units`). The civs' colours are the dots over the flags in `Cities.bmp`.
+Looked at in our own screenshots: map at two zooms, city window, build list, Civilopedia's units, advisors.
+
+Not ToT's: the 192 colours are MGE's palette, the nearest to each of the sheets' true colours; one picture of each ground
+instead of three; window textures, the caption buttons, the shield, `City.bmp`, `Improvements.bmp`, and HD graphics.
