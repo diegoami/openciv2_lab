@@ -40,6 +40,11 @@ Others: `tools/tot/play.sh ToT_AE-1200BC/ae-1200b.scn`, `tools/tot/play.sh ToT_C
 `CIVTOT_HOME` and its `Scenario`). To play a civilization yourself: `tools/tot/play.sh --play`, then Begin Scenario, the folder
 `FallRome`, `ROMFALL.scn`. To begin afresh, delete `~/civ2-tot`.
 
+The script says first which pictures it uses. Both variables can stand in `~/.bashrc`. If `~/civ2-tot` was made before `CIVMGE_HOME`
+was set, it is made anew with Multiplayer Gold's files, and the old folder stays as `~/civ2-tot.old` with its saved games.
+
+One game again, by its seed: `tools/tot/play.sh --seed 7 FallRome/ROMFALL.scn` (recorded games: [tot-games](tot-games/README.md)).
+
 **Without Multiplayer Gold:** it works too, with OpenCiv2's own pictures and texts for the windows (the scenario's own for
 the map). Leave `CIVMGE_HOME` unset and make the art once, before step 4 (some two minutes and 1.2 GB in `~/.cache/openciv2`):
 

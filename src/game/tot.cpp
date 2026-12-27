@@ -569,6 +569,11 @@ void tot_dump(const char *path)
             fprintf(f, " %d/%d/%d/%d", (i8)c->supplies[k], (i8)c->demands[k], (i8)c->route_goods[k], c->route_partner[k]);
         fprintf(f, " science %d tax %d trade %d\n", c->science, c->tax, c->trade);
     }
+    fprintf(f, "gone");                 /* the slots of destroyed cities */
+    for (i = 0; i < game.num_cities; i++)
+        if (cities[i].id == 0)
+            fprintf(f, " %d", i);
+    fprintf(f, "\n");
     fprintf(f, "map %d %d %d flat %d seed %d\n", map.width, map.height, map.area, map.flat, map.seed);
     for (i = 0; i < map.area; i++) {
         const Tile *t = &map_data.tiles[i];

@@ -23,6 +23,7 @@ fn main(){
   let m=c.build_item() as i32; let m=if m == -35 {-38} else if m < -35 {m+1} else {m};
   write!(o," making {} routes {}",m,c.route_count()).unwrap(); let (a,b2,g,p)=(c.route_supply(),c.route_demand(),c.route_commodities(),c.route_partners());
   for k in 0..3{write!(o," {}/{}/{}/{}",a[k],b2[k],g[k],p[k]).unwrap()} writeln!(o," science {} tax {} trade {}",c.net_science() as i16,c.net_taxes() as i16,c.gross_trade() as i16).unwrap(); }
+ write!(o,"gone").unwrap(); for (i,c) in s.cities.iter().enumerate(){ if c.raw[86..90]==[0;4] {write!(o," {i}").unwrap()} } writeln!(o).unwrap();
  let h=&s.map_header; writeln!(o,"map {} {} {} flat {} seed {}",h.raw[0],h.raw[1],h.raw[2],h.raw[3],h.raw[4] as u16).unwrap();
  let m=&s.maps[0]; let n=h.surface(); for t in 0..n{ let f=&m.tile_fields[6*t..6*t+6]; write!(o,"tile {} {} {} {} {} {} {} seen",t,f[0],f[1],f[2],f[3],f[4],f[5]).unwrap(); for k in 0..7{write!(o," {}",m.visibility[k*n+t]).unwrap()} writeln!(o).unwrap(); }
  for i in 0..64{ let r=&s.landmass_table[40*i..40*i+40]; let w=|a:usize|i16::from_le_bytes([r[a],r[a+1]]); writeln!(o,"region {} {} {} {} bits {:08x}",i,w(0),w(2),w(4),fnv(&r[7..15])).unwrap(); }
