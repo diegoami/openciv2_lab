@@ -41,6 +41,8 @@ extern char plat_game_dir[];
 int plat_profile_string(const char *file, const char *section, const char *key, char *out, int n);
 
 int hd_on;
+static int unit_test_run;
+static const void *true_sheet;  /* (lab) the pixels of the surface last given true colours: the sheet */
 int hd_art;
 int hd_density = 1;
 
@@ -575,6 +577,8 @@ static void map_forget(const Bitmap *b);
 void hd_bitmap_free(Bitmap *b)
 {
     map_forget(b);
+    if (b->hd_bits && b->hd_bits == true_sheet)
+        true_sheet = NULL;
     free(b->hd);
     free(b->hd_prev);
     free(b->hd_big);
@@ -1193,6 +1197,8 @@ void hd_dc_chevron(DC *dc, double cx, double cy, int dir, unsigned int c, unsign
    painted there before is gone). */
 static void reloaded(Bitmap *b)
 {
+    if (b->bits == true_sheet)
+        true_sheet = NULL;
     b->hd_sheet[0] = 0;
     if (valid(b))
         redraw_rect(b, 0, 0, b->w, b->h);
@@ -1205,6 +1211,32 @@ void hd_sheet_clear(void *bits)
     Bitmap *b;
     if (hd_on && (b = bmp_of_bits(bits)))
         reloaded(b);
+}
+
+int hd_true_colours(void)
+{
+    if (!hd_on && !plat_replay && !unit_test_run) {
+        hd_density = 1;
+        hd_on = 1;
+        plat_log("hd: a sheet in true colours: planes, density 1\n");
+    }
+    return hd_on;
+}
+
+void hd_true_pixels(void *bits, int x, int y, int w, int h, const unsigned int *px)
+{
+    Bitmap *b;
+    int i, j;
+    if (!hd_on || !(b = bmp_of_bits(bits)) || !plane(b))
+        return;
+    true_sheet = b->bits;
+    sync_rect(b, x, y, x + w, y + h);
+    for (j = 0; j < h; j++)
+        for (i = 0; i < w; i++)
+            if (px[j * w + i] >> 24 && 0 <= x + i && x + i < b->w && 0 <= y + j && y + j < b->h) {
+                block(b, x + i, y + j, px[j * w + i]);
+                b->hd_big[(size_t)(y + j) * b->w + x + i] = 0;
+            }
 }
 
 static void paint_whole(Bitmap *b, int pid, int whole, int part);
@@ -1667,9 +1699,24 @@ void hd_sprite_captured(const void *s, unsigned handle, void *bits, int x, int y
         const unsigned char *row = bmp_row(b, y + j / d);
         for (i = 0; i < w * d; i++)
             /* (a picture with its own transparency: that, not the key's) */
-            p->snap[(size_t)j * w * d + i] = key >= 0 && !b->hd_alpha && row[x + i / d] == key ? 0 :
+            /* ((lab) and on a sheet of true colours the blends' colour 9, which the game makes transparent next) */
+            p->snap[(size_t)j * w * d + i] = key >= 0 && !b->hd_alpha &&
+                (row[x + i / d] == key || (row[x + i / d] == 9 && b->bits == true_sheet)) ? 0 :
                 b->hd[(size_t)(y * d + j) * b->w * d + x * d + i] | (b->hd_alpha ? 0 : 0xff000000u);
     }
+}
+
+void hd_sprite_without(const void *s, unsigned handle, void *bits, int x, int y, int index)
+{
+    Spr *p = hd_on ? lookup(s, handle) : NULL;
+    Bitmap *b = bmp_of_bits(bits);
+    int d = hd_density, i, j;
+    if (!p || !p->snap || !b || b->bpp != 8 || x < 0 || y < 0 || x + p->sw / d > b->w || y + p->sh / d > b->h)
+        return;
+    for (j = 0; j < p->sh; j++)
+        for (i = 0; i < p->sw; i++)
+            if (bmp_row(b, y + j / d)[x + i / d] == index)
+                p->snap[(size_t)j * p->sw + i] = 0;
 }
 
 int hd_sprite_as(const void *s, unsigned handle, const char *key, int contain, int tint)
@@ -2322,6 +2369,7 @@ void hd_init(int classic, int unit_test, int scale)
     char dir[1100], value[16];
     const char *test = getenv("CIV2_TEST_HD"), *test_sharp = getenv("CIV2_TEST_SHARP");
     int art, sharp;
+    unit_test_run = unit_test;
     close_art();
     hd_on = 0;
     hd_density = 1;

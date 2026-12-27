@@ -15,6 +15,7 @@ struct Dialog;
 
 void watch_init(void);                  /* before the first menu: CIV2_WATCH, which --watch sets */
 int watch_on(void);
+int watch_blind(void);                  /* nobody looks: CIV2_WATCH=exit */
 int watch_begins(void);                 /* the file that is watched from the command line is a scenario, not a game under way */
 void watch_start(void);                 /* from now on, till the game is left */
 void watch_stop(void);

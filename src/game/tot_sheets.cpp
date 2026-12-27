@@ -12,6 +12,8 @@
 #include <vector>
 #include "game.h"
 #include "tot.h"
+#include "watch.h"
+#include "../platform/hd.h"
 
 typedef std::vector<u8> Bytes;
 
@@ -132,14 +134,19 @@ struct Overlay {
     void copy(int x, int y, int w, int h, int to_x, int to_y, int hide)
     {
         int first = rgb555(from.at(x, y));
+        std::vector<u32> seen(w * h);
         for (int j = 0; j < h; j++) {
             for (int i = 0; i < w; i++) {
                 u32 c = from.at(x + i, y + j);
                 int key = rgb555(c);
                 int out = hide && (key == 0x7c1f || key == 0x4150 || key == 0x7e74 || (hide > 1 && key == first));
                 surface->set_pixel(to_x + i, to_y + j, out ? HIDDEN : nearest(c));
+                seen[j * w + i] = out ? 0 : 0xff000000u | c;
             }
         }
+        /* and in its own colours, which the sprites taken from here are shown in */
+        if (hd_on)
+            hd_true_pixels((void *)surface->bits, to_x, to_y, w, h, seen.data());
     }
     /* the lines round a cell: the places of a city's flag and size box, a
        unit's shield */
@@ -168,6 +175,8 @@ static void cut(Overlay &o, Sprite &sprite, int x, int y, int h)
     sprite.grab_from_surface(o.surface, HIDDEN, 1, 1, 64, h);
     for (i = 0; i < 64 * h; i++)
         o.surface->set_pixel(1 + i % 64, 1 + i / 64, was[i]);
+    if (hd_on)
+        hd_bits_redrawn((void *)o.surface->bits, 1, 1, 64, h);
 }
 
 /* Where each ground's pictures over it stand (static, ToTPP: ToTEngine's
@@ -424,6 +433,8 @@ int tot_load_sheet(DibSurface *surface, const char *filename, GamePalette *palet
         __chdir(dir);
         if (!loaded)
             return 0;
+        if (!watch_blind() && hd_true_colours())
+            hd_sheet_clear((void *)surface->bits);
         Overlay o(surface, p, palette);
         s.lay(o);
         return 1;

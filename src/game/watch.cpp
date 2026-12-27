@@ -52,6 +52,7 @@ int watch_begins(void)
 }
 
 int watch_on(void) { return watching && game.multiplayer == 0; }
+int watch_blind(void) { return watch_on() && watch_env && !strcmp(watch_env, "exit"); }
 static int blind(void) { return watch_env && !strcmp(watch_env, "exit"); }
 void watch_start(void) { watching = 1; last_round = -1; paused = 0; }
 

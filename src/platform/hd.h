@@ -97,6 +97,16 @@ void hd_sheet_loaded(void *bits, const char *filename);
 void hd_resource_loaded(void *bits, int id);
 /* The surface's pixels were replaced otherwise (another picture loaded). */
 void hd_sheet_clear(void *bits);
+/* (lab) A Test of Time scenario's sheets have true colours (src/game/
+   tot_sheets.cpp): the rectangle's pixels px (0xAARRGGBB; AA 0: as the game's
+   pixel there) on the surface's plane; the sprites taken from it keep them.
+   hd_true_colours: the planes in use from now on, if they were not (at one
+   pixel per pixel); 0 in a replay or a unit test. */
+int hd_true_colours(void);
+void hd_true_pixels(void *bits, int x, int y, int w, int h, const unsigned int *px);
+/* The sprite just taken from (x, y) of the surface does not show the game's
+   colour index (the mask of the blends, drawn with that as its key). */
+void hd_sprite_without(const void *sprite, unsigned handle, void *bits, int x, int y, int index);
 /* Sprite::encode_from_surface took sprite (its data handle) from the
    rectangle of the surface, with this transparent colour (-2: none). */
 void hd_sprite_captured(const void *sprite, unsigned handle, void *bits, int x, int y, int w, int h, int key);

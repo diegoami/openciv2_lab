@@ -12,7 +12,6 @@ void hd_bind_terrain(void);
 static int gfx_load_scenario_sheet(DibSurface *surface,const char *filename,int first_color,int num_colors,GamePalette *palette)
 {
   if (tot_load_sheet(surface,filename,palette) != 0) {
-    if (hd_on) hd_sheet_clear((void *)surface->bits);
     return 1;
   }
   return gfx_load_bmp_640x480(surface,filename,first_color,num_colors,palette);
@@ -416,6 +415,9 @@ void __cdecl gfx_load_terrain_sprites(void)
   }
   dither_mask.free();
   sprite_grab_tile_cell(&dither_mask,1,0x1bf);
+  if (hd_on && (tot.active != 0)) {  /* (lab) */
+    hd_sprite_without(&dither_mask,dither_mask.data_handle,(void *)gfx_sheet_surface_block.gfx_sheet_surface.bits,1,0x1bf,10);
+  }
   ((Sprite *)((i8 *)&tile_pick_mask_sprite_block.tile_pick_mask_sprite))->free();
   sprite_grab_tile_cell((Sprite *)&tile_pick_mask_sprite_block.tile_pick_mask_sprite,0x42,0x1bf);
   ((Sprite *)((i8 *)&unexplored_tile_sprite))->free();
@@ -509,7 +511,7 @@ void __cdecl gfx_load_terrain_sprites(void)
     base_x += 0x41;
   }
   ((DibSurface *)((i8 *)&gfx_sheet_surface_block.gfx_sheet_surface))->release();
-  if (hd_on) hd_bind_terrain();     /* (port) HD graphics: the blends' pictures */
+  if (hd_on && (tot.active == 0)) hd_bind_terrain();     /* (port) HD graphics: the blends' pictures */
   return;
 }
 

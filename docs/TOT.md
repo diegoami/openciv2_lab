@@ -145,8 +145,16 @@ colours ToT leaves out (magenta, its dull purple, a cell's first pixel, compared
 draws and redraws half a square higher (`tot.tall_units`). The civs' colours are the dots over the flags in `Cities.bmp`.
 Looked at in our own screenshots: map at two zooms, city window, build list, Civilopedia's units, advisors.
 
-Not ToT's: the 192 colours are MGE's palette, the nearest to each of the sheets' true colours; one picture of each ground
-instead of three; window textures, the caption buttons, the shield, `City.bmp`, `Improvements.bmp`, and HD graphics.
+**True colours.** The game's own surfaces have 256 colours, and of MGE's palette 192 are for such pictures: deserts came out pink. The
+project has planes in true colour beside those surfaces, for sharp text and its HD art (`src/platform/hd.h`). A ToT sheet is laid
+into both: the nearest numbers into the surface, its own colours onto the plane (`hd_true_pixels`), and the sprites cut from it are
+drawn from there. The planes are switched on when the first ToT sheet is loaded, if they were not; a replay, a unit test and a game
+nobody looks at do without. It works with sharp text at two pixels per pixel and with the HD art switched on, too. MGE's own
+pictures are never given true pixels: its 44 replays are the same, also with the planes on (`CIV2_TEST_SHARP=2`, 1,466 pictures).
+Still in MGE's 192 colours: the civs' colours of names and of shields, and what is MGE's own.
+
+Not ToT's: one picture of each ground instead of three; window textures, the caption buttons, the shield, `City.bmp`,
+`Improvements.bmp`, and HD graphics.
 
 ## Stage 4: it plays
 
