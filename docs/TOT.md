@@ -1,5 +1,68 @@
 # Test of Time scenarios in the lab
 
+## Try it
+
+On Ubuntu in WSL 2 (Windows 11, or Windows 10 with the Store's WSL: the window needs WSLg; `echo $DISPLAY` must say
+something). Nothing is written into your game folders: the game runs in a copy, `~/civ2-tot`.
+
+1. What the build needs:
+
+   ```sh
+   sudo apt update && sudo apt install -y git make gcc curl python3 libsdl2-dev
+   ```
+
+2. The code and the program (about a minute, and some 120 MB of tools from GitHub the first time):
+
+   ```sh
+   git clone -b claude/tot-support https://github.com/diegoami/openciv2_lab ~/openciv2_lab
+   cd ~/openciv2_lab
+   make build HD_ART= OWN_ASSETS=
+   ```
+
+3. Your folders. `CIVTOT_HOME` is Test of Time, with `FallRome` in it. `CIVMGE_HOME` is an installed Multiplayer Gold
+   (`RULES.TXT`, `TERRAIN1.GIF`, `Tiles.dll`, `GAME.TXT` in it), for its windows, texts and palette; one on the Windows side is
+   `/mnt/c/...`. Without one see below.
+
+   ```sh
+   export CIVTOT_HOME=/home/diego/totengine-private/CIVTOT
+   export CIVMGE_HOME=/path/to/your/MGE
+   ```
+
+4. Watch the Fall of Rome play itself:
+
+   ```sh
+   tools/tot/play.sh
+   ```
+
+   Space stops and goes on, N plays one turn, 1 to 4 are slow, normal, fast and fastest. Game > Quit leaves.
+
+Others: `tools/tot/play.sh ToT_AE-1200BC/ae-1200b.scn`, `tools/tot/play.sh ToT_Constantine/Const.scn` (looked for in
+`CIVTOT_HOME` and its `Scenario`). To play a civilization yourself: `tools/tot/play.sh --play`, then Begin Scenario, the folder
+`FallRome`, `ROMFALL.scn`. To begin afresh, delete `~/civ2-tot`.
+
+**Without Multiplayer Gold:** it works too, with OpenCiv2's own pictures and texts for the windows (the scenario's own for
+the map). Leave `CIVMGE_HOME` unset and make the art once, before step 4 (some two minutes and 1.2 GB in `~/.cache/openciv2`):
+
+```sh
+sudo apt install -y webp python3-pil python3-numpy
+make hd-art
+```
+
+If that stops at `could not fetch ... from promisor remote`, fetch the art whole and repeat it:
+
+```sh
+git --git-dir ~/.cache/openciv2/openciv2-assets.git fetch --refetch --no-filter --depth 1 \
+    https://github.com/openciv2/openciv2-assets c6ed7a0cc00fea08ea174d0848c2d3e508916596
+make hd-art
+```
+
+The Test of Time folder itself cannot stand in for it: started in it the program stops with an error.
+
+*Tested* from a fresh clone in an empty folder on Ubuntu 24.04: steps 2 to 4 with an MGE folder and without one, the second
+scenario, on a virtual display. A plain `make build` stops at once unless Docker runs or `cwebp` is installed (it makes the HD art
+first), hence `HD_ART=`. *Not tested*: WSL itself, sound, the package list on a system without anything, and `hd-art` with
+Ubuntu's own Pillow (here it was 13.0.0). Here `hd-art` needed the second fetch.
+
 Goal: this lab copy opens, shows and plays one-map scenarios of Civilization II: Test of Time (ToT), first the Fall
 of Rome, with the computer in every seat. The Multiplayer Gold game (MGE) stays byte for byte what it is.
 Knowledge of the formats comes from [ToTEngine](https://github.com/diegoami/totengine) (MIT, same owner). No game file is
@@ -57,8 +120,8 @@ There is no Docker and no recording of the original here, so three things are ru
 * All 44 scripts of `harness/scripts` on the untouched build of `4a0a270` and on the new one, compared by every screenshot,
   the `rand()` trace and the sound log. Two runs of the old build agree in all 44 (733 screenshots, 107,825 lines of trace).
   `actions` and `conquest` end in a crash in both: they name units and cities of a save that is not installed here.
-* Not run: `native-suite` (needs the original's recordings), the browser tests, and the fixed prefix of `LAB.md` (its save is
-  in another repository).
+* The fixed prefix of `LAB.md` with the original resources: three runs give its digest `fcd87919...`, 243,294 bytes.
+* Not run: `native-suite` (needs the original's recordings) and the browser tests.
 
 ## Stage 2: the file opens
 
