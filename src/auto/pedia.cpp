@@ -3,6 +3,7 @@
 #include "auto_common.h"
 #include "hd_game.h"
 #include <stdarg.h>
+#include "tot.h"
 
 /* 00451af0 auto */
 void PediaWindow::draw_category_body(i32 category,i32 flags)
@@ -725,18 +726,18 @@ void PediaWindow::draw_terrain_special_bonus(GameFont *font2,int terrain2,int te
   terrain_index = pedia_find_terrain_index(terrain3);
   label = pedia_lookup_text(pedia_wnd.terrain_names,terrain_index);
   str_copy_max(base_name,label,sizeof base_name);
-  base_food = (int)(char)terrain_types[terrain3].food;
+  base_food = (int)(char)terrain_types[tot_record(terrain3)].food;
   if (terrain3 == TERRAIN_GRASSLAND) {
     shields = '\0';
   }
   else {
-    shields = terrain_types[terrain3].shields;
+    shields = terrain_types[tot_record(terrain3)].shields;
   }
   base_shields = (int)(char)shields;
-  base_trade2 = (int)(char)terrain_types[terrain3].trade;
-  special_food = (int)(char)terrain_types[terrain2].food;
-  special_shields = (int)(char)terrain_types[terrain2].shields;
-  special_trade = (int)(char)terrain_types[terrain2].trade;
+  base_trade2 = (int)(char)terrain_types[tot_record(terrain3)].trade;
+  special_food = (int)(char)terrain_types[tot_record(terrain2)].food;
+  special_shields = (int)(char)terrain_types[tot_record(terrain2)].shields;
+  special_trade = (int)(char)terrain_types[tot_record(terrain2)].trade;
   text_clear();
   if (base_food < special_food) {
     name_arg = base_name;
@@ -1124,7 +1125,7 @@ void PediaWindow::draw_terrain_page()
     text_append_colon();
     draw_text(font2,(const char *)&textbuf.buf,x2,y2,5);
     text_clear();
-    _sprintf(textbuf.buf,((i8 *)&pedia_terrain_move_cost_fmt),(int)(char)terrain_types[terrain2].move_cost);
+    _sprintf(textbuf.buf,((i8 *)&pedia_terrain_move_cost_fmt),(int)(char)terrain_types[tot_record(terrain2)].move_cost);
     draw_text(font2,(const char *)&textbuf.buf,value_x,y2,5);
     x2 = content_left + margin;
     y2 += line_height;
@@ -1133,16 +1134,16 @@ void PediaWindow::draw_terrain_page()
     text_append_colon();
     draw_text(font2,(const char *)&textbuf.buf,x2,y2,5);
     text_clear();
-    if (terrain_types[terrain2].defense == 6) {
+    if (terrain_types[tot_record(terrain2)].defense == 6) {
       crt_strcpy(textbuf.buf,str_200);
     }
-    else if (terrain_types[terrain2].defense == 3) {
+    else if (terrain_types[tot_record(terrain2)].defense == 3) {
       crt_strcpy(textbuf.buf,((i8 *)&pedia_terrain_defense_50_str));
     }
-    else if (terrain_types[terrain2].defense == 4) {
+    else if (terrain_types[tot_record(terrain2)].defense == 4) {
       crt_strcpy(textbuf.buf,str_100);
     }
-    else if (terrain_types[terrain2].defense == 5) {
+    else if (terrain_types[tot_record(terrain2)].defense == 5) {
       crt_strcpy(textbuf.buf,str_150);
     }
     else {
@@ -1158,7 +1159,7 @@ void PediaWindow::draw_terrain_page()
   text_append_colon();
   draw_text(font2,(const char *)&textbuf.buf,x2,y2,5);
   text_clear();
-  _sprintf(textbuf.buf,((i8 *)&pedia_terrain_food_fmt),(int)(char)terrain_types[terrain2].food);
+  _sprintf(textbuf.buf,((i8 *)&pedia_terrain_food_fmt),(int)(char)terrain_types[tot_record(terrain2)].food);
   draw_text(font2,(const char *)&textbuf.buf,value_x,y2,5);
   measured = font2->text_width((const char *)&textbuf.buf);
   x2 = value_x + measured + 3;
@@ -1177,7 +1178,7 @@ void PediaWindow::draw_terrain_page()
     shields = '\0';
   }
   else {
-    shields = terrain_types[terrain2].shields;
+    shields = terrain_types[tot_record(terrain2)].shields;
   }
   _sprintf(textbuf.buf,((i8 *)&pedia_terrain_shields_fmt),(int)(char)shields);
   draw_text(font2,(const char *)&textbuf.buf,value_x,y2,5);
@@ -1194,7 +1195,7 @@ void PediaWindow::draw_terrain_page()
   text_append_colon();
   draw_text(font2,(const char *)&textbuf.buf,x2,y2,5);
   text_clear();
-  _sprintf(textbuf.buf,((i8 *)&pedia_terrain_trade_fmt),(int)(char)terrain_types[terrain2].trade);
+  _sprintf(textbuf.buf,((i8 *)&pedia_terrain_trade_fmt),(int)(char)terrain_types[tot_record(terrain2)].trade);
   draw_text(font2,(const char *)&textbuf.buf,value_x,y2,5);
   measured = font2->text_width((const char *)&textbuf.buf);
   x2 = value_x + measured + 3;
@@ -3223,10 +3224,10 @@ void PediaWindow::load_terrain_index(PediaListNode *&prev_node2)
         }
         node2->next = 0;
         text_clear();
-        terrain_label = (iptr)label_string(terrain_types[improvement].name);
+        terrain_label = (iptr)label_string(terrain_types[tot_record(improvement)].name);
         text_append((const char *)terrain_label);
         if ((0xc < improvement) &&
-           (status = _strcmp(terrain_types[improvement].abbrev,((i8 *)&pedia_grassland_shield_abbrev_str)), status == 0)) {
+           (status = _strcmp(terrain_types[tot_record(improvement)].abbrev,((i8 *)&pedia_grassland_shield_abbrev_str)), status == 0)) {
           text_append_space();
           name_text = label_string(label_table.string_ids[0x2c0]);
           crt_strcat(textbuf.buf,name_text);

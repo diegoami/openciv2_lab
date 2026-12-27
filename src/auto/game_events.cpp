@@ -428,7 +428,7 @@ static void events_reset_keep_block(ScenarioEvents *events,uint pool_size)
   MemBlock *pool;
 
   pool = (MemBlock *)events->events_string_pool;
-  if ((char)pool->owns_handle == '\0' || pool->mem_handle == 0 || pool->capacity != (pool_size & 0xffff)) {
+  if (pool->owns_handle == MEMBLOCK_WIDE || (char)pool->owns_handle == '\0' || pool->mem_handle == 0 || pool->capacity != (pool_size & 0xffff)) {
     events->reset(pool_size);
     return;
   }
@@ -451,7 +451,7 @@ void __cdecl events_compact(void)
   
   temp_events.reset(tot.event_heap);
   events_copy(&temp_events,(ScenarioEvents *)&unit_types_block.scenario_events);
-  events_reset_keep_block((ScenarioEvents *)&unit_types_block.scenario_events,50000);
+  events_reset_keep_block((ScenarioEvents *)&unit_types_block.scenario_events,tot.event_heap);
   events_copy((ScenarioEvents *)&unit_types_block.scenario_events,&temp_events);
   return;
 }

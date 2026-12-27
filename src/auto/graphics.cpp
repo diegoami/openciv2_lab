@@ -454,6 +454,7 @@ void __cdecl gfx_load_terrain_sprites(void)
                    0x10);
     }
   }
+  tot_ground_blends(&dither_mask);  /* (lab) */
   ((DibSurface *)((i8 *)&gfx_sheet_surface_block.gfx_sheet_surface))->release();
   __chdir(((i8 *)&net_map_lock_slots_block.scenario_dir_path));
   loaded = gfx_load_scenario_sheet(&gfx_sheet_surface_block.gfx_sheet_surface,str_terrain2_bmp,10,0xc0,(GamePalette *)&game_palette_block.game_palette);

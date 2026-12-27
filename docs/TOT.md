@@ -130,9 +130,8 @@ file in the real game and compares what stands in its memory with ToTEngine's ow
 region, wonder and scenario parameter, line by line.
 
 * Same: `ROMFALL.scn` (710 units, 146 cities, 9,000 squares, 9,933 lines), its seven variants, eight saves played on from it,
-  `ae-1200b.scn` and its autosave, `Const.scn`, `Original/*.SAV`.
+  `ae-1200b.scn` and its autosave, `Const.scn`, `Original/*.SAV`, `Hannibal.scn` and its three saves.
 * Refused, with the reason in the log: Roman Civil Wars and Midgard (a type above the 62nd), Warring States (two maps).
-* Hannibal does not open yet: 61 squares of its map have a twelfth kind of terrain.
 * Left out of the comparison on purpose, on both sides: bit `0x10` of a unit's owner (ToT marks some leaders with it, MGE has
   no place for it) and the "cheated" flag, which MGE's loader clears in every scenario. Building 35 (Transporter) is dropped.
   Events under way in a saved game (`EVNT`) are not read yet: the scenario's `Events.txt` is read from its start.
@@ -163,7 +162,8 @@ instead of three; window textures, the caption buttons, the shield, `City.bmp`, 
 | `CityPopulationLossAttack`, `...Capture` (ToTPP) | that many citizens, never the last one by the additional loss | **a guess** from the name |
 | Major objectives, city flag `0x10000000` (ToTPP) | count three | 35 of 100 at the opening, as on the native panel in ToTEngine's lab report |
 | Events: done before the actions, ANYBODY stays anybody | done | ToTEngine, native, S02 |
-| `EventHeapSize` | the room for the events' texts | the name |
+| `EventHeapSize` | the room for the events' texts; a million bytes at least, as an event is another length here than in ToT | the name |
+| ToTPP's sixteen grounds: 48 rows in `@TERRAIN`, `Terrain1` with sixteen rows, `@OVERLAYS` | `tot.grounds`; a table of 48 records in place of MGE's 33, which stays where it is; abbreviations `Bbb` to `Fff` for the five | ToTEngine, read in ToTPP (`row9-pictures.md`) |
 
 Not done: ToT's three additional event phases a round and its catching up of a missed event at turns 22 and 42 (S02, F04),
 its pollution rule (W05), fields B, C, E and F of `@UNITS_ADVANCED`, `@CIVILIZE2`, `@LEADERS2`, `UnitShieldColor`,
@@ -211,21 +211,28 @@ A watched game cannot be saved.
 
 ## Other scenarios
 
-Two more play to their own deadline with nothing changed for them, seeds 7 and 1, about ten seconds a game:
+Three more play to their own deadline, seeds 7 and 1, ten to thirty seconds a game. The first two needed no change; Hannibal
+needed the grounds past MGE's eleven:
 
 | Scenario | Turns | Seat that counts | Seed 7 | Seed 1 |
 | --- | --- | --- | --- | --- |
 | Bronze Age 1200 BC | 150 | none named; counted for the first civ | 1 of 43, decisive defeat | 1 of 42, decisive defeat |
 | Constantine | 189, ends in 337 | civ 5 | 16 of 49, marginal victory | 17 of 48, marginal victory |
+| Hannibal | 204 | civ 6, Carthage | 24 of 45, marginal defeat | 20 of 43, marginal defeat |
 
-`check_game.py` finds nothing odd in the four boards. Bronze Age was also looked at on the screen (its first turn says 4000 B.C.
+`check_game.py` finds nothing odd in the boards. Bronze Age was also looked at on the screen (its first turn says 4000 B.C.
 because the file does), is clean under AddressSanitizer, and ends the same shown and blind.
+
+**Hannibal** has 61 squares of Appenines, the twelfth ground, closed to all that walk. Checked: the loaded board against ToTEngine's
+reader; shown and blind end with the same whole board for seeds 7 and 1; the portable build ends as the 32-bit one;
+AddressSanitizer finds nothing but windows not given back at the end; no land or sea unit stands on the Appenines at the end; the
+mountains look right on the screen (sixteen pictures, 48 high). Not done: the Civilopedia shows MGE's eleven grounds only, and
+of an overlay with three pictures the first is drawn.
 
 What the others need, by number of uses in `src/auto` and `src/game`:
 
 | Scenario | Missing | Size |
 | --- | --- | --- |
-| Hannibal | a twelfth kind of ground (ToTPP's 16), 61 closed squares; its 74 events use only MGE's words | terrain tables and counts: 226 uses in 25 files; the save form has the four bits already |
 | Roman Civil Wars | a 63rd unit type; and the events: `@AND` 27, flags 84 and `CHECKFLAG` 42, `RANDOMIZE` 82, `CONTINUOUS` 84, delays, `INCAPITAL`, `COUNT`, `TAKETECHNOLOGY`, `BRIBEUNIT` | types: 109 uses of the count in 28 files, 117 of the three tables in each civ's record, which is saved as it is; events: a new record and parser beside MGE's 32 bits, the larger part |
 | Midgard | all of that, 80 types, 255 regions, four maps | below |
 | Warring States | two maps, 189 types, and about 5,500 lines of Lua without which its war does not happen (ToTEngine's `plan-several-maps.md`) | not a next step |

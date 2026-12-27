@@ -7,7 +7,9 @@
 extern RODATA i8 map_load_wildcard_str[8];
 extern RODATA i8 map_load_default_ext_str[4];
 extern RODATA i8 map_load_open_mode_str[4];
-extern Terrain terrain_types[33];
+extern Terrain terrain_records[33];
+/* The records in use: those, or (lab) the 48 of a Test of Time game with ToTPP's sixteen grounds (tot_select). */
+extern Terrain *terrain_types;
 /* Scenario start positions per tribe. */
 #pragma pack(push, 1)
 typedef struct StartPositions {

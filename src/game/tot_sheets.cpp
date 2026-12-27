@@ -8,6 +8,7 @@
 #include <math.h>
 #include <stdio.h>
 #include <string.h>
+#include <string>
 #include <vector>
 #include "game.h"
 #include "tot.h"
@@ -147,9 +148,119 @@ struct Overlay {
     }
 };
 
+TotGround tot_grounds[16];
+
+/* A sprite of the picture's own, by way of a corner of the sheet, which is
+   put back. */
+static void cut(Overlay &o, Sprite &sprite, int x, int y, int h)
+{
+    u8 was[64 * 64];
+    int i;
+    for (i = 0; i < 64 * h; i++)
+        was[i] = (u8)o.surface->get_pixel(1 + i % 64, 1 + i / 64);
+    o.copy(x, y, 64, h, 1, 1, 2);
+    sprite.free();
+    sprite.grab_from_surface(o.surface, HIDDEN, 1, 1, 64, h);
+    for (i = 0; i < 64 * h; i++)
+        o.surface->set_pixel(1 + i % 64, 1 + i / 64, was[i]);
+}
+
+/* Where each ground's pictures over it stand (static, ToTPP: ToTEngine's
+   docs/tracks/fragments/row9-pictures.md): count 1, 3 or 16. */
+struct Over { int count, height, y; };
+
+static bool over_is_mge(int ground, const Over &v)
+{
+    return v.count == 16 && v.height == 32 && (ground == TERRAIN_FOREST || ground == TERRAIN_MOUNTAINS || ground == TERRAIN_HILLS);
+}
+
+static std::string trimmed(std::string s)
+{
+    size_t from = s.find_first_not_of(" \t\r\n;"), to = s.find_last_not_of(" \t\r\n");
+    return from == std::string::npos ? "" : s.substr(from, to + 1 - from);
+}
+
+static void read_overs(Over over[16])
+{
+    static const Over usual[3] = {{16, 32, 133}, {16, 32, 199}, {16, 32, 265}};
+    std::vector<std::string> names, abbrevs;
+    enum { OTHER, GROUND, OVERS } section = OTHER;
+    char line[512], name[64];
+    int seen = 0;
+    memset(over, 0, 16 * sizeof *over);
+    FILE *f = _fopen("RULES.TXT", "rt");
+    while (f && _fgets(line, sizeof line, f)) {
+        if (line[0] == '@') {
+            section = !strncasecmp(line, "@TERRAIN", 8) && (u8)line[8] <= ' ' ? GROUND : !strncasecmp(line, "@OVERLAYS", 9) ? OVERS : OTHER;
+            seen |= section == OVERS;
+            continue;
+        }
+        if (line[0] == ';' || (u8)line[0] < ' ')
+            continue;
+        std::string s = line;
+        if (section == GROUND) {
+            size_t note = s.find(';');
+            names.push_back(trimmed(s.substr(0, s.find(','))));
+            abbrevs.push_back(note == std::string::npos ? "" : trimmed(s.substr(note)));
+        }
+        Over v = {0, 0, 0};
+        if (section == OVERS && sscanf(line, "%63[^,],%d,%d,%d", name, &v.count, &v.height, &v.y) == 4) {
+            std::string want = trimmed(name);
+            int ground = -1;
+            for (int i = 0; i < tot.grounds && ground < 0; i++)
+                if (want == std::to_string(i) || (i < (int)names.size() && (!strcasecmp(want.c_str(), names[i].c_str()) ||
+                                                                         !strcasecmp(want.c_str(), abbrevs[i].c_str()))))
+                    ground = i;
+            if (v.count != 1 && v.count != 3 && v.count != 16)
+                v.count = 1;
+            if (v.height != 32 && v.height != 48 && v.height != 64)
+                v.height = 32;
+            if (0 <= ground && 0 <= v.y && v.y < 4096)
+                over[ground] = v;
+        }
+    }
+    if (f)
+        _fclose(f);
+    if (!seen) {
+        over[TERRAIN_FOREST] = usual[0];
+        over[TERRAIN_MOUNTAINS] = usual[1];
+        over[TERRAIN_HILLS] = usual[2];
+    }
+}
+
+void tot_draw_over(DibSurface *surface, int terrain, int variant, int x, int y, int zoom)
+{
+    TotGround &g = tot_grounds[terrain];
+    RECT drawn;
+    /* (of three pictures the first: which of them ToTPP takes where is not known) */
+    g.over[g.over_count == 16 ? variant & 15 : 0].draw(&drawn, surface, x, y - gfx_zoom_scale(g.over_height - 32, zoom));
+}
+
+void tot_ground_blends(Sprite *mask)
+{
+    DibSurface *sheet = &gfx_sheet_surface_block.gfx_sheet_surface;
+    RECT drawn;
+    for (TotGround &g : tot_grounds)
+        g.over_count = 0;                       /* until the next sheet, TERRAIN2, says otherwise */
+    for (int t = TERRAIN_COUNT; t < tot.grounds; t++) {
+        gfx_fill_rect_xywh(sheet, 0, 0, 64, 32, HIDDEN);
+        tot_grounds[t].base.draw(&drawn, sheet, 0, 0);
+        mask->draw_keyed(&drawn, sheet, FIRST, 0, 0);
+        for (int q = 0; q < 4; q++) {
+            tot_grounds[t].blend[q].free();
+            sprite_grab_from_sheet(&tot_grounds[t].blend[q], q < 2 ? 32 : 0, q == 1 || q == 2 ? 16 : 0, 32, 16);
+        }
+    }
+}
+
 static void terrain1(Overlay &o)
 {
-    int row, col;
+    int row, col, roads = 1 + 33 * tot.grounds;
+    for (row = 11; row < tot.grounds; row++) {
+        cut(o, tot_grounds[row].base, 1, 1 + 33 * row, 32);
+        cut(o, tot_grounds[row].resource[0], 196, 1 + 33 * row, 32);
+        cut(o, tot_grounds[row].resource[1], 261, 1 + 33 * row, 32);
+    }
     for (row = 0; row < 11; row++) {
         /* three pictures of the ground in ToT, of which the first; then the two resources */
         o.copy(1, 1 + 33 * row, 64, 32, 1, 1 + 33 * row, 2);
@@ -160,22 +271,43 @@ static void terrain1(Overlay &o)
         o.copy(456, 100 + 33 * row, 64, 32, 456, 100 + 33 * row, 2);
     for (row = 0; row < 2; row++)       /* roads, railroads */
         for (col = 0; col < 9; col++)
-            o.copy(1 + 65 * col, 364 + 33 * row, 64, 32, 1 + 65 * col, 364 + 33 * row, 2);
-    o.copy(196, 447, 64, 32, 196, 447, 2);
+            o.copy(1 + 65 * col, roads + 33 * row, 64, 32, 1 + 65 * col, 364 + 33 * row, 2);
+    o.copy(196, roads + 83, 64, 32, 196, 447, 2);
 }
 
 static void terrain2(Overlay &o)
 {
-    int row, col;
-    for (row = 0; row < 8; row++)       /* rivers, forests, mountains, hills */
+    static const int home[16] = {0, 0, 0, 133, 265, 199};       /* forests, hills, mountains in MGE's sheet */
+    Over over[16];
+    int row, col, ground, n, mouths = 133, lowest = -1;
+    read_overs(over);
+    for (row = 0; row < 2; row++)       /* rivers */
         for (col = 0; col < 8; col++)
             o.copy(1 + 65 * col, 67 + 33 * row, 64, 32, 1 + 65 * col, 67 + 33 * row, 2);
+    for (ground = 0; ground < 16; ground++) {
+        const Over &v = over[ground];
+        TotGround &g = tot_grounds[ground];
+        g.over_count = over_is_mge(ground, v) ? 0 : v.count;
+        g.over_height = v.height;
+        for (n = 0; n < v.count; n++) {
+            int x = 1 + 65 * (n % 8), y = v.y + n / 8 * (v.height + 1);
+            if (g.over_count)
+                cut(o, g.over[n], x, y, v.height);
+            else
+                o.copy(x, y, 64, 32, x, home[ground] + 33 * (n / 8), 2);
+        }
+        /* the river mouths follow the picture furthest down, the coast 98 lower */
+        if (v.count && lowest <= v.y) {
+            lowest = v.y;
+            mouths = v.y + (v.count == 16 ? 2 : 1) * (v.height + 1);
+        }
+    }
     for (col = 0; col < 4; col++)
-        o.copy(1 + 65 * col, 331, 64, 32, 1 + 65 * col, 331, 2);
+        o.copy(1 + 65 * col, mouths, 64, 32, 1 + 65 * col, 331, 2);
     for (col = 0; col < 8; col++) {     /* the coast's quarters */
         for (row = 0; row < 3; row++)
-            o.copy(1 + 66 * col, 429 + 17 * row, 32, 16, 1 + 66 * col, 429 + 17 * row, 1);
-        o.copy(34 + 66 * col, 463, 32, 16, 34 + 66 * col, 463, 1);
+            o.copy(1 + 66 * col, mouths + 98 + 17 * row, 32, 16, 1 + 66 * col, 429 + 17 * row, 1);
+        o.copy(34 + 66 * col, mouths + 132, 32, 16, 34 + 66 * col, 463, 1);
     }
 }
 

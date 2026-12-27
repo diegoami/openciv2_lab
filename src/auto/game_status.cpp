@@ -1,6 +1,7 @@
 /* The game, the status window: the date, gold, research and the active unit or tile: functions translated from the original
  * (tools/gen_c.py, now edited directly), in address order. */
 #include "auto_common.h"
+#include "tot.h"
 
 /* 00568b00 auto */
 /* Library Function - Multiple Matches With Different Base Names
@@ -478,7 +479,7 @@ static void status_draw_tile_info(iptr x2,iptr y2,int text_x,int *text_y2,int li
   if (value != 0) {
     text_clear();
     text_append_lparen();
-    text_append_string_id(terrain_types[value * 0xb + (uint)terrain].name);
+    text_append_string_id(terrain_types[value * tot.grounds + (uint)terrain].name);
     text_append_rparen();
     gfx_draw_text((const char *)&textbuf.buf,text_x,*text_y2);
     *text_y2 += line_height;
@@ -564,6 +565,7 @@ static void status_draw_active_unit(iptr unit2,int text_x,int *text_y2,int line_
   uint move_mult;
   int scaled;
 
+  *text_y2 += tot_unit_rise(zoom - 8);  /* (lab) ToT's units are higher */
   gfx_draw_unit(&status_wnd.window,unit2,4,text_x,*text_y2,zoom - 8,0);
   info_y = *text_y2 - 2;
   icon_width = gfx_zoom_scale(0x40,zoom - 8);
@@ -716,7 +718,7 @@ void __cdecl status_draw_unit_panel(void)
           if (value - 1 == shown_count) {
             reserved_lines--;
           }
-          scaled = gfx_zoom_scale(0x30,zoom - 8);
+          scaled = gfx_zoom_scale(0x30,zoom - 8) + tot_unit_rise(zoom - 8);
           if (row_pos - (scaled + line_height * reserved_lines + 1) <= text_y2) {
             text_clear();
             text_append_lparen();
@@ -731,6 +733,7 @@ void __cdecl status_draw_unit_panel(void)
             break;
           }
           shown_count++;
+          text_y2 += tot_unit_rise(zoom - 8);  /* (lab) */
           gfx_draw_unit(&status_wnd.window,unit,4,text_x,text_y2,zoom - 8,0);
           row_pos = text_y2 - 2;
           scaled = gfx_zoom_scale(0x40,zoom - 8);

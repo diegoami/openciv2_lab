@@ -1268,7 +1268,7 @@ void __cdecl rules_load_terrain(void)
     return;
   }
   text_open_section(0,(const char *)&str_terrain);
-  for (terrain2 = 0; terrain2 < TERRAIN_RECORDS; terrain2++) {
+  for (terrain2 = 0; terrain2 < tot.grounds * 3; terrain2++) {  /* (lab) 11 grounds in MGE */
     text_read_line(1);
     snprintf(key,sizeof key,"rules.terrain.%d",terrain2);
     name_id = rules_read_name(key,0xf);
@@ -1281,7 +1281,7 @@ void __cdecl rules_load_terrain(void)
       value = text_next_int();
       terrain_types[terrain2].yields[slot] = (char)value;
     }
-    if (terrain2 < TERRAIN_COUNT) {
+    if (terrain2 < tot.grounds) {
       for (slot = 0; slot < 2; slot++) {
         token = text_next_token();
         result_terrain = rules_parse_terrain_abbrev(token);
@@ -4801,6 +4801,9 @@ i8 __cdecl rules_parse_terrain_abbrev(char *abbrev)
         if (cmp == 0) {
           found = terrain2;
         }
+      }
+      if (found < 0) {
+        found = tot_ground_abbrev(abbrev);  /* (lab) -3 in MGE */
       }
       result = (i8)found;
     }

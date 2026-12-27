@@ -193,7 +193,7 @@ i32 __cdecl city_has_improvement(int city,int improvement_id)
 
 /* Part of city_calc_commodity_demand (0043d400): the terrain of the city radius:
    the count of each terrain, rivers and roads; the scores cleared. */
-static void city_commodity_count_terrain(int &road_tiles,int terrain_counts[11],iptr supply_order[16],int &river_tiles,int y3,int x3,iptr demand_order[16])
+static void city_commodity_count_terrain(int &road_tiles,int terrain_counts[16],iptr supply_order[16],int &river_tiles,int y3,int x3,iptr demand_order[16])
 {
   byte terrain_byte;
   iptr in_bounds;
@@ -206,7 +206,7 @@ static void city_commodity_count_terrain(int &road_tiles,int terrain_counts[11],
   iptr i;
 
   river_tiles = 0;
-  for (i = 0; i < 0xb; i++) {
+  for (i = 0; i < tot.grounds; i++) {
     terrain_counts[i] = 0;
   }
   for (i = 0; i < 0x10; i++) {
@@ -243,7 +243,7 @@ static void city_commodity_count_terrain(int &road_tiles,int terrain_counts[11],
 
 /* Part of city_calc_commodity_demand (0043d400): the supply score of each
    commodity, from the terrain, the advances, the size and the place. */
-static void city_commodity_supply_scores(uptr city,iptr civ,int terrain_counts[11],int river_tiles,int size_class,uint landmass2,uint south_dist,uint advance_count,uint center_dx,uint east_dist,uint center_dy)
+static void city_commodity_supply_scores(uptr city,iptr civ,int terrain_counts[16],int river_tiles,int size_class,uint landmass2,uint south_dist,uint advance_count,uint center_dx,uint east_dist,uint center_dy)
 {
   int city2;
   i32 shift;
@@ -448,7 +448,7 @@ static void city_commodity_supply_scores(uptr city,iptr civ,int terrain_counts[1
 
 /* Part of city_calc_commodity_demand (0043d400): the demand score of each
    commodity. */
-static void city_commodity_demand_scores(uptr city,iptr civ,int road_tiles,int terrain_counts[11],int river_tiles,int size_class,uint landmass2,uint advance_count,uint center_dx,uint center_dy)
+static void city_commodity_demand_scores(uptr city,iptr civ,int road_tiles,int terrain_counts[16],int river_tiles,int size_class,uint landmass2,uint advance_count,uint center_dx,uint center_dy)
 {
   int city2;
   i32 shift;
@@ -853,7 +853,7 @@ void __cdecl city_calc_commodity_demand(uptr city)
 {
   iptr civ;
   int road_tiles;
-  int terrain_counts[11];
+  int terrain_counts[16];
   iptr supply_order[16];
   int river_tiles;
   int size_class;
@@ -2608,7 +2608,7 @@ int __cdecl city_tile_yield(int city,int tile_index,int yield_type)
     terrain_byte = tile_terrain(x,y);
     terrain = (uptr)terrain_byte;
     result = tile_resource(x,y);
-    yield_value = (int)*(char *)(yield_type + (iptr)((u8 *)&terrain_types + 10) + (result * 0xb + terrain) * 0x18);
+    yield_value = (int)*(char *)(yield_type + (iptr)((u8 *)terrain_types + 10) + (result * tot.grounds + terrain) * 0x18);
     if ((game.multiplayer != '\0') && (mp_doubles.production != 0)) {
       yield_value = yield_value << 1;
     }
@@ -2737,14 +2737,14 @@ city_note_terraform_job(int city,int civ,int job_type,i32 x,i32 y)
   if (((city_turn.yield_tile_worked != 0) && (city_turn.processing != 0)) && (city_turn.tile_job_found == 0)) {
     terrain_byte = tile_terrain(x,y);
     terrain = (uint)terrain_byte;
-    if (((*(char *)(job_type + (iptr)((u8 *)&terrain_types + 14) + terrain * 0x18) != -1) &&
-        (*(char *)(job_type + (iptr)((u8 *)&terrain_types + 20) + terrain * 0x18) != '\0')) &&
+    if (((*(char *)(job_type + (iptr)((u8 *)terrain_types + 14) + terrain * 0x18) != -1) &&
+        (*(char *)(job_type + (iptr)((u8 *)terrain_types + 20) + terrain * 0x18) != '\0')) &&
        ((job_type != 0 || (has_source = tile_has_irrigation_source(x,y), has_source != 0)))) {
       govt_level = (uint)civs[civ].government;
       if (civs[civ].government < GOV_MONARCHY) {
         govt_level = 1;
       }
-      if ((int)*(char *)(job_type + (iptr)((u8 *)&terrain_types + 20) + terrain * 0x18) <= (int)govt_level) {
+      if ((int)*(char *)(job_type + (iptr)((u8 *)terrain_types + 20) + terrain * 0x18) <= (int)govt_level) {
         city_calc.tile_job_priority++;
         city_turn.tile_job_found = 1;
         city_calc.tile_job_x = x;

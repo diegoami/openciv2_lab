@@ -537,7 +537,7 @@ static void *net_send_build_packet(int msg_type,i32 arg1,i32 arg2,i32 arg3,i32 a
     packet = net_msg_build_packet(msg_type,((u8 *)unit_types),0,0,0,0,0,0,0x4d8);
     break;
   case NM_TERRAIN:
-    packet = net_msg_build_packet(msg_type,&terrain_types,0,0,0,0,0,0,0x318);
+    packet = net_msg_build_packet(msg_type,terrain_types,0,0,0,0,0,0,0x318);
     break;
   case NM_GOVT:
     packet = net_msg_build_packet(msg_type,&government_names,0,0,0,0,0,0,0x1c);

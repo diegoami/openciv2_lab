@@ -675,7 +675,7 @@ GAMEDATA(16) int scenario_events_loaded = {0};  /* 00627670 */
 GAMEDATA(4) i8 *str_ptr_labels = {0};  /* 00627674 */
 GAMEDATA(1) u8 str_ptr_labels_rest[8] = {0};  /* what follows it, named by nothing */
 GAMEDATA(16) Advance advances[100] = {0};  /* 00627680 */
-GAMEDATA(16) Terrain terrain_types[33] = {0};  /* 00627cc0 */
+GAMEDATA(16) Terrain terrain_records[33] = {0};  /* 00627cc0 */
 GAMEDATA(8) NextIds next_ids = {1, 1};  /* 00627fd8 */
 GAMEDATA(16) StartPositions start_positions = {{-1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1}, {0}, {-1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1}, {0}};  /* 00627fe0 */
 GAMEDATA(4) TurnLoop turn_loop = {1, {0}, {0}, {0}};  /* 00628044 */
@@ -4799,7 +4799,7 @@ void gamedata_init(void)
     *(uptr *)((u8 *)str_ptr_5_4_0f_multiplayer_26_march_99_rest + 0) = (uptr)&str_patch_3;
     *(uptr *)((u8 *)str_ptr_labels_rest + 0) = (uptr)&str_tutorial;
     memcpy(&advances, advances_init, sizeof advances_init - 1);
-    memcpy(&terrain_types, terrain_types_init, sizeof terrain_types_init - 1);
+    memcpy(&terrain_records, terrain_types_init, sizeof terrain_types_init - 1);
     *(uptr *)((u8 *)start_positions.y_rest + 6) = (uptr)&civs;
     memcpy(&diag_neighbor_bits_block, diag_neighbor_bits_block_init, sizeof diag_neighbor_bits_block_init - 1);
     memcpy(&dir_dx_table_block, dir_dx_table_block_init, sizeof dir_dx_table_block_init - 1);

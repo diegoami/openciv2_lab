@@ -34,7 +34,7 @@
 #include "game.h"
 #include "tot.h"
 
-TotState tot = {0, 0, {0}, {0}, 0, 0, 1, 1, 50000, {0}, {0}, {0}};
+TotState tot = {0, 0, {0}, {0}, 0, 0, 1, 1, TERRAIN_COUNT, 50000, {0}, {0}, {0}};
 static int from_tot_file;               /* the file just opened is ToT's: for the next tot_select */
 
 typedef std::vector<u8> Bytes;
@@ -299,6 +299,52 @@ static int rules_are_tot(void)
     return found;
 }
 
+/* terrain_records of a game with sixteen grounds: three rows of them. */
+static Terrain sixteen[48];
+Terrain *terrain_types = terrain_records;
+
+/* The rows of the scenario's @TERRAIN: 33, or 48 with ToTPP's sixteen grounds. */
+static int terrain_rows(void)
+{
+    char dir[260], line[256];
+    int rows = -1;
+    __getcwd(dir, sizeof dir);
+    __chdir((i8 *)&net_map_lock_slots_block.scenario_dir_path);
+    FILE *f = _fopen("RULES.TXT", "rt");
+    while (f && _fgets(line, sizeof line, f)) {
+        if (rows < 0) {
+            if (!strncasecmp(line, "@TERRAIN", 8) && (u8)line[8] <= ' ')
+                rows = 0;
+        }
+        else if (line[0] == '@' || (u8)line[0] < ' ')
+            break;
+        else if (line[0] != ';')
+            rows++;
+    }
+    if (f)
+        _fclose(f);
+    __chdir(dir);
+    return rows;
+}
+
+int tot_ground_abbrev(const char *abbrev)
+{
+    static const char *const names[] = {"Bbb", "Ccc", "Ddd", "Eee", "Fff"};
+    for (int i = 0; i < tot.grounds - TERRAIN_COUNT; i++)
+        if (!strcmp(abbrev, names[i]))
+            return TERRAIN_COUNT + i;
+    return -3;
+}
+
+int tot_tiles_valid(void)
+{
+    const Tile *tile = map_data.tiles;
+    for (int i = 0; i < map.area; i++, tile++)
+        if (0x3f < tile->landmass || (7 < tile->owner >> 4 && tile->owner >> 4 != 15))
+            return 0;
+    return 1;
+}
+
 void tot_select(void)
 {
     int active = from_tot_file || (__strcmpi((i8 *)&net_map_lock_slots_block.scenario_dir_path, (i8 *)&game_dirs.home) != 0 &&
@@ -307,6 +353,14 @@ void tot_select(void)
         plat_log("tot: %s\n", active ? "a Test of Time game" : "off");
     tot.active = active;
     from_tot_file = 0;
+    tot.grounds = active && 48 <= terrain_rows() ? 16 : TERRAIN_COUNT;
+    terrain_types = terrain_records;
+    if (tot.grounds != TERRAIN_COUNT) {
+        memset(sixteen, 0, sizeof sixteen);
+        for (int i = 0; i < TERRAIN_COUNT; i++)
+            memcpy(sixteen[i].abbrev, terrain_records[i].abbrev, sizeof sixteen[i].abbrev);
+        terrain_types = sixteen;
+    }
 }
 
 static u32 fnv(const void *p, size_t n)

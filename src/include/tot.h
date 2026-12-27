@@ -17,6 +17,7 @@ struct TotState {
     int no_stack_kills;     /* ToTPP: a beaten defender dies alone */
     int attack_loss;        /* ToTPP: citizens a city loses with a defender, and when taken */
     int capture_loss;
+    int grounds;            /* the kinds of ground: 11, or ToTPP's 16, each with three rows of @TERRAIN */
     int event_heap;         /* bytes for the scenario's events */
     int civ_primary[8], civ_mid[8], civ_secondary[8];   /* the civs' colours in ToT's CITIES.BMP */
 };
@@ -50,6 +51,38 @@ void tot_dump(const char *path);
 int tot_load_sheet(DibSurface *surface, const char *filename, GamePalette *palette);
 /* How much higher than MGE's a unit's picture stands, in pixels at a zoom. */
 static inline int tot_unit_rise(int zoom) { return tot.tall_units ? gfx_zoom_scale(16, zoom) : 0; }
+
+/* The grounds past MGE's eleven, and the pictures over the ground (woods,
+   hills ...) that MGE's sheet has no place for (ToTPP's @OVERLAYS). */
+struct TotGround {
+    Sprite base, resource[2], blend[4];
+    Sprite over[16];
+    int over_count, over_height;        /* 0: none, or MGE's own sprite */
+};
+extern TotGround tot_grounds[16];
+/* The blends of those grounds into their neighbours, by MGE's mask, on the
+   sheet's surface; called where MGE makes its own. */
+void tot_ground_blends(Sprite *mask);
+void tot_draw_over(DibSurface *surface, int terrain, int variant, int x, int y, int zoom);
+static inline Sprite *tot_ground_sprite(int terrain)
+{
+    return terrain < TERRAIN_COUNT ? &terrain_base_sprites_block.terrain_base_sprites[terrain] : &tot_grounds[terrain].base;
+}
+static inline Sprite *tot_resource_sprite(int terrain, int which)
+{
+    return terrain < TERRAIN_COUNT ? &city_down_arrow_sprite_block.terrain_resource_sprites[terrain][which] : &tot_grounds[terrain].resource[which];
+}
+/* A ground's number by the abbreviation it has when ToTPP adds it (Bbb to
+   Fff); -3: none, always in MGE. */
+int tot_ground_abbrev(const char *abbrev);
+/* map_tiles_valid where there are sixteen grounds. */
+int tot_tiles_valid(void);
+/* The place in terrain_types of MGE's record (a ground, or 11 and 22 past it
+   for its two resources). */
+static inline int tot_record(int record)
+{
+    return tot.grounds == TERRAIN_COUNT || record < TERRAIN_COUNT ? record : record / TERRAIN_COUNT * tot.grounds + record % TERRAIN_COUNT;
+}
 
 /* What RULES.TXT has only in ToT; after @COSMIC was read, whose
    cosmic.road_move_mult it may raise.  In MGE's games: their own values. */

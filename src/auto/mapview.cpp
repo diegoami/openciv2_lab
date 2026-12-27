@@ -1548,7 +1548,7 @@ void MapView::draw_tile_land(DibSurface *surface,int screen_x,int screen_y,int x
           dither_terrain[dir] = 0xc;
         }
         else {
-          dither_terrain[dir] = nbr_terrain;
+          dither_terrain[dir] = nbr_terrain < TERRAIN_COUNT ? nbr_terrain : nbr_terrain + 0x10;  /* (lab) past MGE's eleven */
         }
         if (((nbr_raw & 0x80) != 0) || (nbr_terrain == 10)) {
           river_mask += diag_neighbor_bits_block.diag_neighbor_bits[dir];
@@ -1556,7 +1556,7 @@ void MapView::draw_tile_land(DibSurface *surface,int screen_x,int screen_y,int x
       }
     }
   }
-  terrain_base_sprites_block.terrain_base_sprites[terrain2].draw((RECT *)base_rect,surface,screen_x,
+  tot_ground_sprite(terrain2)->draw((RECT *)base_rect,surface,screen_x,
              screen_y);
   if (-5 < zoom) {
     for (quad = 0; quad < 4; quad++) {
@@ -1575,12 +1575,16 @@ void MapView::draw_tile_land(DibSurface *surface,int screen_x,int screen_y,int x
           dither_dy = half_h;
         }
         draw_y = dither_dy + screen_y;
-        map_cursor_sprite_block.terrain_dither_sprites[dither_terrain[quad]][quad].draw((RECT *)dither_rect
+        (dither_terrain[quad] < 0x10 ? &map_cursor_sprite_block.terrain_dither_sprites[dither_terrain[quad]][quad]
+                   : &tot_grounds[dither_terrain[quad] - 0x10].blend[quad])->draw((RECT *)dither_rect
                    ,surface,draw_x,draw_y);
       }
     }
   }
-  if (terrain2 == TERRAIN_FOREST) {
+  if (tot_grounds[terrain2].over_count != 0) {  /* (lab) a picture that MGE's sheet has no place for */
+    tot_draw_over(surface,terrain2,variant,screen_x,screen_y,zoom);
+  }
+  else if (terrain2 == TERRAIN_FOREST) {
     forest_sprites[variant].draw((RECT *)forest_rect,surface,screen_x,
                screen_y);
   }
@@ -1945,7 +1949,7 @@ void MapView::draw_tile_terrain(DibSurface *surface,int screen_x,int screen_y,in
   }
   if (((-4 < zoom) && (hidden == 0)) &&
      (resource = tile_resource(x,y), resource != 0)) {
-    city_down_arrow_sprite_block.terrain_resource_sprites[terrain2][resource - 1].draw(
+    tot_resource_sprite(terrain2,resource - 1)->draw(
                (RECT *)resource_rect,surface,screen_x,screen_y);
   }
   if (((-4 < zoom) && (map_show_hidden_terrain == 0)) &&

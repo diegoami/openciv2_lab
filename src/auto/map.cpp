@@ -56,7 +56,7 @@ void __cdecl mapgen_calc_fertility(void)
   byte *tile;
   iptr terrain;
   uptr nbr_terrain;
-  int terrain_score[22];
+  int terrain_score[32];  /* (lab) 22 in MGE */
   int landmass2;
   uint y3;
   uint x3;
@@ -70,8 +70,8 @@ void __cdecl mapgen_calc_fertility(void)
   for (landmass2 = 0; landmass2 < 0x40; landmass2++) {
     landmass_table_block.landmass_recs[landmass2].fertile_tiles = 0;
   }
-  for (terrain2 = 0; (int)terrain2 < TERRAIN_SPECIAL_2; terrain2++) {
-    terrain = (int)terrain2 % TERRAIN_COUNT;
+  for (terrain2 = 0; (int)terrain2 < tot.grounds * 2; terrain2++) {
+    terrain = (int)terrain2 % tot.grounds;
     terrain_score[terrain2] =
          (char)terrain_types[terrain2].food * 3 + (int)(char)terrain_types[terrain2].trade;
     if (terrain != TERRAIN_GRASSLAND) {
@@ -109,7 +109,7 @@ void __cdecl mapgen_calc_fertility(void)
             }
             tmp = tile_resource(x2,y2);
             if ((tmp != 0) && (tile_idx != 0x14)) {
-              nbr_terrain += 0xb;
+              nbr_terrain += tot.grounds;
             }
             tile_score += terrain_score[nbr_terrain];
             tile = (byte *)tile_at(x2,y2);
@@ -1596,7 +1596,9 @@ void __cdecl map_window_double_click(i32 screen_x,i32 screen_y)
         else {
           resource = tile_resource(x,y);
         }
-        ((PediaWindow *)((i8 *)&pedia_wnd.window))->show_terrain_modal(resource * 0xb + (uint)terrain);
+        if (terrain < TERRAIN_COUNT) {  /* (lab) the Civilopedia has MGE's eleven */
+          ((PediaWindow *)((i8 *)&pedia_wnd.window))->show_terrain_modal(resource * 0xb + (uint)terrain);
+        }
       }
       if (!was_busy) {
         net.ui_input_busy = 0;
@@ -6130,7 +6132,7 @@ i32 __cdecl map_read(FILE *file,int is_scenario)
       }
     }
     nread = _fread(map_data.tiles,map.area * 6,1,file);
-    if ((nread != 0) && (map_tiles_valid() != 0)) {
+    if ((nread != 0) && ((tot.grounds == TERRAIN_COUNT ? map_tiles_valid() : tot_tiles_valid()) != 0)) {
       result = 0;
     }
   }
