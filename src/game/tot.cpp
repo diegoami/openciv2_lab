@@ -35,7 +35,7 @@
 #include "tot.h"
 #include "tot_events.h"
 
-TotState tot = {0, 0, {0}, {0}, 0, 0, 1, 1, 1, TERRAIN_COUNT, {0}, {0}, {0}};
+TotState tot = {0, 0, {0}, {0}, 0, 0, 0, 0, 1, TERRAIN_COUNT, {0}, {0}, {0}, 100, 100, 0, 0, 0x200, 0x10, 0};
 static int file_maps = 1;
 static u8 file_states[21][8];           /* the leaders' states of the groups of advances in that file */
 static int file_had_states;

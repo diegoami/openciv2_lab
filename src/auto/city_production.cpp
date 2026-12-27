@@ -2272,13 +2272,13 @@ int __cdecl city_choose_production(int city,i32 *out_best_unit,i32 *out_best_bui
         city_choose_production_try_wonder(&st,city,wonder);
       }
     }
-    if (civs[st.civ].num_military_units < 0x200) {
+    if (civs[st.civ].num_military_units < tot.army_limit) {
       for (unit_type = 0; unit_type < unit_type_count; unit_type++) {
         city_choose_production_try_special_unit(&st,city,unit_type);
       }
     }
   }
-  if (civs[st.civ].num_military_units < 0x200) {
+  if (civs[st.civ].num_military_units < tot.army_limit) {
     for (unit_type = 0; unit_type < unit_type_count; unit_type++) {
       city_choose_production_try_military_unit(&st,city,unit_type);
     }
@@ -2411,7 +2411,7 @@ static void city_process_production_announce(uptr city,uptr civ,iptr wonder,iptr
   if ((1 << ((byte)civ & 0x1f) & (uint)game.human_players) != 0) {
     city_calc.completed_improvement = improvement;
   }
-  if (acquired == 0) {
+  if ((acquired == 0) && (tot.carry_over == 0)) {
     cities[city].shield_box = 0;
   }
   if (((cities[city].flags & CITYF_AUTOBUILD) != 0) ||
@@ -2858,7 +2858,9 @@ static int city_process_production_unit(uptr city,uptr civ)
           }
         }
       }
+      if (tot.carry_over == 0) {  /* (lab) */
       cities[city].shield_box = 0;
+      }
       if ((cities[city].flags & CITYF_AUTOBUILD) != 0) {
         city_set_production(city,99);
       }
@@ -3056,7 +3058,7 @@ void __cdecl city_process_production(uptr city)
   }
   if (((civ == 0) &&
       (landmass3 = tile_landmass(cities[city].x,cities[city].y),
-      0x10 < civs[civ].continent_military[landmass3])) &&
+      tot.barbarian_limit < civs[civ].continent_military[landmass3])) &&
      (unit_owner = tile_unit_owner((int)cities[city].x,(int)cities[city].y), -1 < unit_owner)) {
     cities[city].shield_box = 0;
   }

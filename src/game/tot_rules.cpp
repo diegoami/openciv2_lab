@@ -105,12 +105,20 @@ void tot_load_rules(void)
         {"FortifyDefense", &TotDefence::fortified}, {"FortressDefense", &TotDefence::fortress}, {"CityWallsDefense", &TotDefence::walls},
         {"CoastalFortressDefense", &TotDefence::coastal}, {"AegisVSAirDefense", &TotDefence::aegis_air},
         {"AegisVSMissileDefense", &TotDefence::aegis_missile}, {"SAMDefense", &TotDefence::sam}, {"SDIDefense", &TotDefence::sdi}};
+    static const struct { const char *name; int TotState::*at; } numbers[6] = {
+        {"TradeGoldMultiplier", &TotState::trade_gold}, {"TradeScienceMultiplier", &TotState::trade_science},
+        {"LWPreserveVeterancy", &TotState::keep_veterans}, {"ProductionCarryOver", &TotState::carry_over},
+        {"AICapitalizationLimit", &TotState::army_limit}, {"BarbOffensiveUnitLimit", &TotState::barbarian_limit}};
     FILE *f;
 
     tot_costs.road = tot_costs.river = tot_costs.alpine = 1;
     tot_costs.rail = 0;
     tot.no_stack_kills = 0;
-    tot.attack_loss = tot.capture_loss = 1;
+    tot.attack_loss = tot.capture_loss = 0;
+    tot.trade_gold = tot.trade_science = 100;
+    tot.keep_veterans = tot.carry_over = 0;
+    tot.army_limit = 0x200;
+    tot.barbarian_limit = 0x10;
     tot.closed_terrain = tot.closed_to_air = 0;
     tot_defence = MGE_DEFENCE;
     memset(advance_group, -1, sizeof advance_group);
@@ -148,6 +156,9 @@ void tot_load_rules(void)
             }
             if (!strncasecmp(line, "MovementMultipliers", 19))
                 multipliers = field(line, 1) != 0;
+            for (i = 0; i < 6; i++)
+                if (!strncasecmp(line, numbers[i].name, strlen(numbers[i].name)) && 0 <= field(line, 1))
+                    tot.*numbers[i].at = field(line, 1);
             for (i = 0; i < 8; i++)
                 if (!strncasecmp(line, defences[i].name, strlen(defences[i].name)) && 0 <= field(line, 1))
                     tot_defence.*defences[i].at = field(line, 1);
@@ -206,10 +217,11 @@ void tot_load_rules(void)
         plat_log("tot: rules: in halves: fortified %d, fortress %d, walls %d, coastal %d, SAM %d, SDI %d; cover for planes %d, ships %d\n",
                  tot_defence.fortified, tot_defence.fortress, tot_defence.walls, tot_defence.coastal, tot_defence.sam, tot_defence.sdi,
                  !tot_defence.air_no_cover, !tot_defence.sea_no_cover);
+    static const char *const losses[3] = {"always", "never", "but not its last"};
     plat_log("tot: rules: a move is %d parts, a step costs %d by road, %d by rail, %d by river, %d alpine; closed terrain %x;"
-             " stacks %s; a city loses %d attacked, %d captured\n", cosmic.road_move_mult, tot_costs.road, tot_costs.rail,
-             tot_costs.river, tot_costs.alpine, tot.closed_terrain, tot.no_stack_kills ? "live" : "die", tot.attack_loss,
-             tot.capture_loss);
+             " stacks %s; a city loses a citizen attacked %s, captured %s\n", cosmic.road_move_mult, tot_costs.road, tot_costs.rail,
+             tot_costs.river, tot_costs.alpine, tot.closed_terrain, tot.no_stack_kills ? "live" : "die", losses[tot.attack_loss == 1 || tot.attack_loss == 2 ? tot.attack_loss : 0],
+             losses[tot.capture_loss == 1 || tot.capture_loss == 2 ? tot.capture_loss : 0]);
 }
 
 int tot_may_build(int civ, int unit_type)

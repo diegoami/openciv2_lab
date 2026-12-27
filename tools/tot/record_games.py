@@ -54,6 +54,8 @@ def left_out(folder):
         if row[0] not in ('MovementMultipliers', 'RoadMultiplier', 'RailroadMultiplier', 'RiverMultiplier', 'AlpineMultiplier',
                           'FortifyDefense', 'FortressDefense', 'CityWallsDefense', 'CoastalFortressDefense', 'SAMDefense', 'SDIDefense',
                           'AegisVSAirDefense', 'AegisVSMissileDefense', 'TerrainDefenseForAir', 'TerrainDefenseForSea', 'ImpassableAir',
+                          'TradeGoldMultiplier', 'TradeScienceMultiplier', 'LWPreserveVeterancy', 'ProductionCarryOver', 'AICapitalizationLimit',
+                          'BarbOffensiveUnitLimit', 'NoIncrementalRushBuy',  # (the last: what a person may do in the city window)
                           'NoStackKills', 'CityPopulationLossAttack', 'CityPopulationLossCapture', 'EventHeapSize', 'NumberOfUnitTypes',
                           'NumberOfTerrainTypes', 'UnitShieldColor', 'MountainHeight', 'PlayableTribes'):  # (the last three: looks, and menus)
             names.append(row[0])

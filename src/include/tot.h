@@ -15,11 +15,16 @@ struct TotState {
     int unit_flags[TOT_UNIT_TYPES + 1];     /* ... G */
     int closed_terrain;     /* a bit for each @TERRAIN row nobody walks on */
     int no_stack_kills;     /* ToTPP: a beaten defender dies alone */
-    int attack_loss;        /* ToTPP: citizens a city loses with a defender, and when taken */
+    int attack_loss;        /* ToTPP, when a city loses a defender, and when it is taken: 0 a citizen, as in MGE; 1 none; 2 never the last */
     int capture_loss;
     int maps;               /* of the file; the first is played, and nobody is on the others */
     int grounds;            /* the kinds of ground: 11, or ToTPP's 16, each with three rows of @TERRAIN */
     int civ_primary[8], civ_mid[8], civ_secondary[8];   /* the civs' colours in ToT's CITIES.BMP */
+    int trade_gold, trade_science;      /* ToTPP: percent of a caravan's revenue */
+    int keep_veterans;      /* ToTPP: Leonardo's Workshop leaves veterans what they are */
+    int carry_over;         /* ToTPP: the shields left when something is built stay */
+    int army_limit;         /* ToTPP: a computer's civ with so many military units builds no more (MGE: 512) */
+    int barbarian_limit;    /* ToTPP: ... barbarians with more on a continent (MGE: 16) */
     int closed_to_air;      /* ToTPP's ImpassableAir: nobody flies over closed terrain */
 };
 extern TotState tot;
@@ -133,9 +138,7 @@ int tot_closed(int unit_type, int terrain);
 /* A unit type's move in the parts of a move, held to what its byte holds. */
 int tot_unit_move(int moves, int parts);
 
-/* Citizens a city of a size loses where the rules say loss (1 in MGE): one at
-   least stays of those that ToTPP takes besides the first.  How ToTPP treats
-   a city smaller than the loss is not known. */
-static inline int tot_citizens_lost(int size, int loss) { return loss <= 1 ? loss : size <= 1 ? 1 : size <= loss ? size - 1 : loss; }
+/* Citizens a city of a size loses under a rule above (ToTPP's 0x10003e5b). */
+static inline int tot_citizens_lost(int size, int rule) { return rule == 1 ? 0 : rule == 2 ? size > 1 : 1; }
 
 #endif

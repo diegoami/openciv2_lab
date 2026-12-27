@@ -4935,7 +4935,9 @@ void __cdecl civ_leonardo_upgrade(int civ)
               }
             }
             units[unit].type = (u8)unit_type3;
+            if (tot.keep_veterans == 0) {  /* (lab) */
             units[unit].flags = units[unit].flags & ~UNITF_VETERAN;
+            }
             map_redraw_tile_all_views((int)units[unit].x,(int)units[unit].y);
             if (2 < game.multiplayer) {
               net_send_state_diff(0xff,2,0,0,0);

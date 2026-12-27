@@ -181,14 +181,18 @@ Not ToT's: one picture of each ground instead of three; window textures, the cap
 | `@CIVILIZE2`, `@LEADERS2`, EnableTechnology | what a leader may do with a group of advances: 1 not studied or found in a hut; 2 nor traded, stolen or taken with a city (asked of both civs) | the two questions: ToTEngine, native. Where they are asked: the places in MGE that match the original's callers. A file's own states (168 bytes behind the civs, from version 0x32 on) go before `Rules.txt`: the original's loader, `0x4614e7`; in 9 files they are those of `Rules.txt`, in 9 others not |
 | An airbase is no city for roads | done | ToTEngine, native |
 | `NoStackKills` (ToTPP) | a beaten defender dies alone | the name, and ToTEngine's reading of the installed patch |
-| `CityPopulationLossAttack`, `...Capture` (ToTPP) | that many citizens, never the last one by the additional loss | **a guess** from the name |
+| `CityPopulationLossAttack`, `...Capture` (ToTPP), when a city without walls loses a defender, and when it is taken | 0, or no row: a citizen, as in MGE; 1: none; 2: one, but not the last. **Until commit 15b7812 this was a wrong guess from the name:** so many citizens | read in ToTPP (`0x10003e5b`) |
+| `TradeGoldMultiplier`, `TradeScienceMultiplier` (ToTPP) | percent of what a caravan brings | read in ToTPP (`0x1001dd57`) |
+| `LWPreserveVeterancy` (ToTPP) | Leonardo's Workshop leaves veterans what they are | read in ToTPP (`0x10013e36`) |
+| `ProductionCarryOver` (ToTPP) | the shields left when something is built stay; with three numbers only the first is read here | read in ToTPP (`0x10016a4b`) |
+| `AICapitalizationLimit`, `BarbOffensiveUnitLimit` (ToTPP) | the computer's civs build no more units above so many military ones (MGE: 512); barbarians' cities above so many on a continent (MGE: 16); -1, no limit, is not read | read in ToTPP (`0x100022ec`, `0x100022f3`) |
 | Major objectives, city flag `0x10000000` (ToTPP) | count three | 35 of 100 at the opening, as on the native panel in ToTEngine's lab report |
 | Events | an engine of its own, below | ToTEngine, most of it native |
 | More than 62 unit types, up to ToT's 80 | below | ToTEngine: ToT reads 80 rows |
 | ToTPP's 12 to 16 grounds: `NumberOfTerrainTypes`, or 48 rows in `@TERRAIN`, `Terrain1` with sixteen rows, `@OVERLAYS` | `tot.grounds`; a table of 48 records in place of MGE's 33, which stays where it is; abbreviations `Bbb` to `Fff` for the five | ToTEngine, read in ToTPP (`row9-pictures.md`) |
 
 Not done: ToT's pollution rule (W05), fields B, C, E and F of `@UNITS_ADVANCED`, `UnitShieldColor`,
-`PlayableTribes`, `@SOUNDS`, the seven further score rows of `@COSMIC`. Types with a fourth domain (Theodosian Walls) are
+`PlayableTribes`, `NoIncrementalRushBuy` (what a person may do in the city window), `@SOUNDS`, the seven further score rows of `@COSMIC`. Types with a fourth domain (Theodosian Walls) are
 treated as neither land, air nor sea.
 
 `CIV2_WATCH=exit` plays a game with the computer in every seat and leaves at its end; `tools/tot/check_game.py` looks at the

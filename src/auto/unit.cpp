@@ -1,6 +1,7 @@
 /* The game, units: movement, orders, combat, pathfinding, diplomats and spies: functions translated from the original
  * (tools/gen_c.py, now edited directly), in address order. */
 #include "auto_common.h"
+#include "tot.h"
 
 /* 004131c0 auto */
 void __cdecl unit_blink_timer_tick(void)
@@ -704,7 +705,7 @@ void __cdecl unit_caravan_establish_trade(int unit,uptr city)
   }
   revenue = unit_caravan_trade_revenue(unit,city,city2,civ,civ4,commodity,is_freight);
   if ((1 << (civ2 & 0x1f) & (uint)game.human_players) != 0) {
-    unit_caravan_trade_messages(unit,civ,civ2,civ3,civ4,commodity,city,city2,revenue,is_freight);
+    unit_caravan_trade_messages(unit,civ,civ2,civ3,civ4,commodity,city,city2,revenue * tot.trade_gold / 100,is_freight);
   }
   civ_adjust_attitude(civ4,civ,0xfffffff6);
   civ_adjust_attitude(civ,civ4,0xfffffff6);
@@ -714,8 +715,8 @@ void __cdecl unit_caravan_establish_trade(int unit,uptr city)
          cities[city].food_box + (short)(((cities[city].size + 1) * city_calc.food_box_rows) / 2);
   }
   else {
-    civs[civ].gold += revenue;
-    civs[civ].research_progress += (short)revenue;
+    civs[civ].gold += revenue * tot.trade_gold / 100;
+    civs[civ].research_progress += (short)(revenue * tot.trade_science / 100);
     if (human_civ[0] == civ) {
       status_draw_info(1);
     }
