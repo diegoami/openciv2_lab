@@ -200,16 +200,17 @@ board it ends with. `ROMFALL.scn`, 111 turns, about eight seconds each:
 
 | Seed | Objectives of West Rome | Verdict | ToTEngine's bot, same seed |
 | --- | --- | --- | --- |
-| 7 | 18 of 91 | decisive defeat | 13 of 86, decisive defeat |
-| 1 | 14 of 95 | decisive defeat | 16 of 87, decisive defeat |
-| 23 | 36 of 96 | draw | 8 of 83, decisive defeat |
+| 7 | 32 of 96 | draw | 13 of 86, decisive defeat |
+| 1 | 20 of 97 | decisive defeat | 16 of 87, decisive defeat |
+| 23 | 33 of 97 | draw | 8 of 83, decisive defeat |
 
 The same seed gives the same game (whole board and log). No unit stands on closed ground, no stack is broken, and no city
 completed a unit its civ may not build: in seed 7 all 78 such units came from events or from partisans. These games say how
 the original's MGE rules and AI play this board in the lab; they say nothing about the original Test of Time.
 
 A scenario begins with the events of its first turn, as from the menu (ToTEngine: `scenario-opening`). Until the event engine
-came, `--load` left them out, so earlier reports have other numbers.
+came, `--load` left them out, and until commit 4fa35f7 the citizens lost were counted wrongly, so earlier reports have other
+numbers.
 
 ### The event language
 

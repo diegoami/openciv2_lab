@@ -1,17 +1,26 @@
 # Recorded games: MGE's own AI on Test of Time scenarios
 
-120 whole games of the OpenCiv2 lab, the computer in every seat and nobody looking: seeds 1 to 24 of five scenarios, played on
-27 December 2026 with commit `46c94e2` of `claude/tot-support` (the portable build, four at once on four cores). Names and numbers
-only. They say how the AI of Civilization II Multiplayer Gold, as this lab reconstructs it, plays these boards; not how the original
-Test of Time does, with which nothing was compared.
+Whole games of the OpenCiv2 lab, the computer in every seat and nobody looking: seeds 1 to 24 of five scenarios (the portable build,
+four at once on four cores). Names and numbers only. They say how the AI of Civilization II Multiplayer Gold, as this lab
+reconstructs it, plays these boards; not how the original Test of Time does, with which nothing was compared.
 
-| File | Scenario (Test of Time installation) | Difficulty | Whose objectives decide | Verdicts of 24: decisive victory, marginal victory, draw, marginal defeat, decisive defeat |
-| --- | --- | --- | --- | --- |
-| `fall-of-rome.jsonl` | `FallRome/ROMFALL.scn` | 5 | West Romans | 0, 0, 8, 6, 10 |
-| `bronze-age-1200-bc.jsonl` | `Scenario/ToT_AE-1200BC/ae-1200b.scn` | 5 | each civ's own | nobody wins; best a draw, the Assyrians once |
-| `constantine.jsonl` | `Scenario/ToT_Constantine/Const.scn` | 3 | Western Dyarchy | 0, 19, 4, 1, 0 |
-| `hannibal.jsonl` | `Scenario/Hannibal/Hannibal.scn` | 4 | Carthaginians | 0, 0, 0, 18, 6 |
-| `roman-civil-wars.jsonl` | `Scenario/Roman Civil Wars/RomCivWars.SCN` | 5 | each civ's own | nobody wins; the Roman Senate draws all 24, the Parthians 6 |
+**Two sets of 120.** The files ending in `-2` were played with commit `4fa35f7` on 27 December 2026 and are the ones to use. Those
+without were played with `46c94e2` and are kept beside them:
+
+* **Superseded:** `fall-of-rome`, `hannibal`, `bronze-age-1200-bc`, `constantine`. They took ToTPP's `CityPopulationLossAttack` and
+  `...Capture` for a number of citizens; they are 1 none, 2 never the last one. The last two scenarios also played without ToTPP's
+  rows on railroads, rivers, caravans, Leonardo's Workshop and the size of the computer's armies.
+* **The same game by game:** `roman-civil-wars`, which has no row of ToTPP's: all 24 ended with the same points, cities and turn.
+
+| File | Scenario (Test of Time installation) | Difficulty | Whose objectives decide | Verdicts of 24: decisive victory, marginal victory, draw, marginal defeat, decisive defeat | in the older file |
+| --- | --- | --- | --- | --- | --- |
+| `fall-of-rome-2.jsonl` | `FallRome/ROMFALL.scn` | 5 | West Romans | 0, 1, 5, 4, 14 | 0, 0, 8, 6, 10 |
+| `bronze-age-1200-bc-2.jsonl` | `Scenario/ToT_AE-1200BC/ae-1200b.scn` | 5 | each civ's own | nobody wins; the Assyrians draw 4 times, the Egyptians 5 times | nobody wins, one draw |
+| `constantine-2.jsonl` | `Scenario/ToT_Constantine/Const.scn` | 3 | Western Dyarchy | 0, 22, 1, 1, 0 | 0, 19, 4, 1, 0 |
+| `hannibal-2.jsonl` | `Scenario/Hannibal/Hannibal.scn` | 4 | Carthaginians | 0, 0, 0, 21, 3 | 0, 0, 0, 18, 6 |
+| `roman-civil-wars-2.jsonl` | `Scenario/Roman Civil Wars/RomCivWars.SCN` | 5 | each civ's own | nobody wins; the Roman Senate draws all 24, the Parthians 6 | the same |
+
+24 games are few: a difference of two or three verdicts between two such rows may be chance.
 
 Every game reached the scenario's last turn. Difficulty: 0 Chieftain to 5 Deity.
 
@@ -25,7 +34,7 @@ tools/tot/play.sh --seed 1 ToT_AE-1200BC/ae-1200b.scn
 tools/tot/play.sh --seed 1 "Roman Civil Wars/RomCivWars.SCN"
 ```
 
-The game shown in a window in real time is the recorded one: Fall of Rome seed 7, Constantine seed 1 and Roman Civil Wars seed 1 were
+The game shown in a window in real time is the recorded one. Tried with the older set: Fall of Rome seed 7, Constantine seed 1 and Roman Civil Wars seed 1 were
 played through this script at the highest speed and ended on the same whole board as the blind games. It needs the same commit, the
 same scenario files and Multiplayer Gold's files; with another commit a seed can be another game.
 
@@ -47,10 +56,7 @@ Points, cities, verdict and turn were checked against what the game itself write
 
 ## What is not played
 
-* Fall of Rome, Hannibal, Roman Civil Wars: every trigger, action and row of `@COSMIC2` is one the lab knows. That does not make them
-  the original's: ToT's pollution rule, several fields of `@UNITS_ADVANCED`, `@CIVILIZE2` and `@LEADERS2` are left out in all five, and
-  citizens lost by an attack are a guess from the row's name ([TOT.md](../TOT.md), Stage 4).
-* Bronze Age and Constantine: also the rows in `rules_left_out`, among them the costs of railroads and rivers. Take their results with
-  that in mind.
+In the files ending in `-2` every trigger, action and row of `@COSMIC2` met is one the lab follows. That does not make the games the
+original's: ToT's pollution rule and several fields of `@UNITS_ADVANCED` are left out in all five ([TOT.md](../TOT.md), Stage 4).
 
 Made with `tools/tot/record_games.py`.
