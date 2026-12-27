@@ -145,3 +145,42 @@ before every civ's turn). The original's own way of showing a battle could not b
 seen and takes it off the map, and the AI plays by both.
 
 A watched game cannot be saved.
+
+## Other scenarios
+
+Two more play to their own deadline with nothing changed for them, seeds 7 and 1, about ten seconds a game:
+
+| Scenario | Turns | Seat that counts | Seed 7 | Seed 1 |
+| --- | --- | --- | --- | --- |
+| Bronze Age 1200 BC | 150 | none named; counted for the first civ | 1 of 43, decisive defeat | 1 of 42, decisive defeat |
+| Constantine | 189, ends in 337 | as the file says | 16 of 49, marginal victory | 17 of 48, marginal victory |
+
+`check_game.py` finds nothing odd in the four boards. Bronze Age was also looked at on the screen (its first turn says 4000 B.C.
+because the file does), is clean under AddressSanitizer, and ends the same shown and blind.
+
+What the others need, by number of uses in `src/auto` and `src/game`:
+
+| Scenario | Missing | Size |
+| --- | --- | --- |
+| Hannibal | a twelfth kind of ground (ToTPP's 16), 61 closed squares; its 74 events use only MGE's words | terrain tables and counts: 226 uses in 25 files; the save form has the four bits already |
+| Roman Civil Wars | a 63rd unit type; and the events: `@AND` 27, flags 84 and `CHECKFLAG` 42, `RANDOMIZE` 82, `CONTINUOUS` 84, delays, `INCAPITAL`, `COUNT`, `TAKETECHNOLOGY`, `BRIBEUNIT` | types: 109 uses of the count in 28 files, 117 of the three tables in each civ's record, which is saved as it is; events: a new record and parser beside MGE's 32 bits, the larger part |
+| Midgard | all of that, 80 types, 255 regions, four maps | below |
+| Warring States | two maps, 189 types, and about 5,500 lines of Lua without which its war does not happen (ToTEngine's `plan-several-maps.md`) | not a next step |
+
+### Several maps
+
+Every square is reached by x and y alone: 1,374 calls of 41 tile functions in 31 files, 1,100 readings of a unit's or city's
+x and y, 435 uses of the regions, 354 of the map's size, 297 of distances and paths.
+
+1. **A current map**, as the original has one (`0x6762f8`, ToTEngine): `map`, `map_data`, the coarse grids and the regions are swapped
+   when a unit's or city's work begins. Then the 1,374 calls stay as they are, and a game with one map runs the same code.
+   A unit's and a city's map stand in tables beside the records, so MGE's saved form does not change.
+2. **What compares two places** must ask for the map too: `city_at`, stacks, distances, nearest city, zones, path finding. These
+   are found one by one, and a forgotten one reads the wrong map without a word. This is the risk of the whole thing.
+3. **Regions**: 256 instead of 64, in seven tables of each civ's record and in the AI's choices.
+4. **Crossing**: transporters, the links, types that cross by themselves (fields B, D, E, F). ToTEngine has these checked against the
+   original. The AI of MGE knows nothing of other maps: without ToT's own routines it would not send anybody across.
+5. **The view**: a map to choose, the overview, and for watching a camera that changes maps.
+
+Midgard is the case for it. It needs the types and the events above first, and I expect it to be several times the work of the
+five stages here, most of it in 2 and 4. An ordinary replay of MGE cannot be harmed by 1 if the swap is not reached with one map.
