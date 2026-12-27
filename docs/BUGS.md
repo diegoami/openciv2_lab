@@ -80,6 +80,7 @@ match anyway, or a crash. A **state** fix stays off in network games whatever it
 | `Fix.B48` | state | [An attack draws the attackers out of the cities around it](#b48-an-attack-draws-the-attackers-out-of-the-cities-around-it) |
 | `Fix.B49` | state | [A transport moving to land troops ignores an undefended enemy city](#b49-a-transport-moving-to-land-troops-ignores-an-undefended-enemy-city) |
 | `Fix.B50` | state | [An invasion ship looks at one city in eight each turn](#b50-an-invasion-ship-looks-at-one-city-in-eight-each-turn) |
+| `Fix.B51` | state | [An event for anybody is for the first tribes it met from then on](#b51-an-event-for-anybody-is-for-the-first-tribes-it-met-from-then-on) |
 
 An earlier version's `Mode=Classic` (Settings' Mode page, now gone) becomes `FixBugs=0`
 at the next start, with Classic graphics and the additions off ([EXTRAS.md](EXTRAS.md#what-classic-mode-was)).
@@ -685,6 +686,24 @@ at King from 2000 B.C. (accelerated start), the other fixes on:
 - **Fix:** print the civilization just read. **UI only.**
 - **Saves:** none.
 - **Status: fixed** (`bugfix_ui(33)`).
+
+### B51. An event for anybody is for the first tribes it met from then on
+- **Where:** `src/auto/game_events.cpp`, `ScenarioEvents::check_unit_killed` and
+  `check_city_taken`: when a UNITKILLED or CITYTAKEN event with `anybody` as attacker or defender
+  happens, the tribes of this battle are written into the event, so that its actions know who
+  TRIGGERATTACKER and TRIGGERDEFENDER are, and stay there.
+- **What goes wrong:** without JUSTONCE the event may happen again, but only between the same
+  two tribes; HELP.TXT says of `anybody`: "If you prefer to encompass all tribes". The Jules
+  Verne scenario's news of "yet another discoverer of the source of the Nile" comes for the first
+  tribe there only. Seen in a computers' game of 60 turns in the Atlantis scenario, with such an
+  event for each of 52 unit types: 53 units killed, 23 events; with the fix 52, the other unit's type
+  having none.
+- **Source:** our code.
+- **Fix:** what the event is for is put back after its actions. **State.** RECEIVEDTECHNOLOGY for
+  anybody has the same, but is left: it happens again each turn for a tribe that has the advance,
+  and would then for every tribe that has.
+- **Saves:** the event is saved as it is for; one bound before the save stays bound.
+- **Status: fixed** (`bugfix_state(51)`). `tests/event_anybody_test.cpp` checks both modes.
 
 ## User interface
 

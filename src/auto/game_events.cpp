@@ -1316,6 +1316,8 @@ i32 ScenarioEvents::check_unit_killed(int unit_type,int attacker_civ,int defende
 
 {
   i32 triggered;
+  i32 who_civ;
+  i32 whom_civ;
   ScenarioEvent *event;
   
   triggered = 0;
@@ -1329,6 +1331,8 @@ i32 ScenarioEvents::check_unit_killed(int unit_type,int attacker_civ,int defende
           ((event->whom_civ == defender_civ || (event->whom_civ == -2)))) &&
          ((event->who_civ == attacker_civ || (event->who_civ == -2)))) {
         triggered = 1;
+        who_civ = event->who_civ;
+        whom_civ = event->whom_civ;
         if (event->who_civ == -2) {
           event->who_civ = attacker_civ;
         }
@@ -1336,6 +1340,11 @@ i32 ScenarioEvents::check_unit_killed(int unit_type,int attacker_civ,int defende
           event->whom_civ = defender_civ;
         }
         run_actions(event);
+        /* B51: the tribes it was for this time are not those it is for */
+        if (bugfix_state(51)) {
+          event->who_civ = who_civ;
+          event->whom_civ = whom_civ;
+        }
       }
       event = event->next;
     } while (event != (ScenarioEvent *)0x0);
@@ -1449,6 +1458,8 @@ i32 ScenarioEvents::check_city_taken(const char *city_name,int attacker_civ,int 
 {
   int cmp;
   i32 triggered;
+  i32 who_civ;
+  i32 whom_civ;
   ScenarioEvent *event;
   
   triggered = 0;
@@ -1461,6 +1472,8 @@ i32 ScenarioEvents::check_city_taken(const char *city_name,int attacker_civ,int 
       if ((((event->trigger == 2) && (cmp = __strcmpi(event->city_name,(char *)city_name), cmp == 0))
           && ((event->who_civ == attacker_civ || (event->who_civ == -2)))) &&
          ((event->whom_civ == defender_civ || (event->whom_civ == -2)))) {
+        who_civ = event->who_civ;
+        whom_civ = event->whom_civ;
         if (event->who_civ == -2) {
           event->who_civ = attacker_civ;
         }
@@ -1469,6 +1482,11 @@ i32 ScenarioEvents::check_city_taken(const char *city_name,int attacker_civ,int 
         }
         triggered = 1;
         run_actions(event);
+        /* B51: the tribes it was for this time are not those it is for */
+        if (bugfix_state(51)) {
+          event->who_civ = who_civ;
+          event->whom_civ = whom_civ;
+        }
       }
       event = event->next;
     } while (event != (ScenarioEvent *)0x0);
