@@ -14,7 +14,7 @@ extern "C" int replay_hold;
 
 void hd_bind_terrain(void)
 {
-    Sprite *s;
+    Sprite *s, *ground;
     char key[32];
     int t, q, i;
     /* the base diamonds tile the map: drawn opaque inside, nothing outside */
@@ -33,10 +33,17 @@ void hd_bind_terrain(void)
        sprites from terrain_dither_sprites on (unexplored_dither_sprites
        follows it: terrains 11 and 12), each only inside its tile's diamond
        (quarters 0 to 3: the tile's top right, bottom right, bottom left,
-       top left) */
+       top left).  Only where the ground is the pack's: a scenario with a
+       TERRAIN1 of its own (X-COM Assault, Master of Orion Jr) has blends
+       made of that, or the pack's grass and ocean would fringe its tiles */
     for (t = 0; t < 13; t++)
         for (q = 0; q < 4; q++) {
+            ground = t < TERRAIN_COUNT ? (Sprite *)&terrain_base_sprites_block.terrain_base_sprites + t : (Sprite *)&unexplored_tile_sprite;
             s = (Sprite *)&map_cursor_sprite_block.terrain_dither_sprites + t * 4 + q;
+            if (!hd_sprite_pictured(ground, ground->data_handle)) {
+                hd_sprite_forget(s);
+                continue;
+            }
             snprintf(key, sizeof key, "dither/%d/%d", t, q);
             hd_sprite_bind(s, s->data_handle, key, 3 + q);
         }

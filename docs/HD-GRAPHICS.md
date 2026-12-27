@@ -455,7 +455,8 @@ The rest is in the platform layer (`src/platform/hd.c`):
   folder, the surface remembers which; a scenario's own sheets are its own art and keep it.
 * **Sprites**: when the game takes a sprite from a sheet (`Sprite::encode_from_surface`) at a
   rectangle the pack has a picture for, the sprite gets that picture; the terrain blends get
-  theirs by role after `gfx_load_terrain_sprites`.  A sprite taken from what is on a surface
+  theirs by role after `gfx_load_terrain_sprites`, but not where the ground is a scenario's own
+  (`hd_bind_terrain`): those stay cut from its sheet.  A sprite taken from what is on a surface
   with a plane (a unit's background, kept to restore it) keeps the plane's pixels.  When the
   game draws a sprite (`Sprite::blit_to_surface`, `blit_silhouette_to_surface`), it draws as
   ever, then the picture is drawn on the plane over the sprite's frame, scaled to the zoom and
