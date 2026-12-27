@@ -153,7 +153,7 @@ Two more play to their own deadline with nothing changed for them, seeds 7 and 1
 | Scenario | Turns | Seat that counts | Seed 7 | Seed 1 |
 | --- | --- | --- | --- | --- |
 | Bronze Age 1200 BC | 150 | none named; counted for the first civ | 1 of 43, decisive defeat | 1 of 42, decisive defeat |
-| Constantine | 189, ends in 337 | as the file says | 16 of 49, marginal victory | 17 of 48, marginal victory |
+| Constantine | 189, ends in 337 | civ 5 | 16 of 49, marginal victory | 17 of 48, marginal victory |
 
 `check_game.py` finds nothing odd in the four boards. Bronze Age was also looked at on the screen (its first turn says 4000 B.C.
 because the file does), is clean under AddressSanitizer, and ends the same shown and blind.
