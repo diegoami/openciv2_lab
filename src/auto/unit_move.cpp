@@ -187,10 +187,8 @@ static uint unit_move_dir_step_cost(iptr unit,int x3,int y3,iptr x2,int y2,uptr 
     dst_tile = (byte *)tile_at(x2,y2);
     src_impr = src_tile[1];
     dst_impr = dst_tile[1];
-    if (tot.active != 0) {  /* (lab) an airbase is no city for ToT's roads */
-      if ((src_impr & TILE_AIRBASE) == TILE_AIRBASE) src_impr &= ~TILE_CITY;
-      if ((dst_impr & TILE_AIRBASE) == TILE_AIRBASE) dst_impr &= ~TILE_CITY;
-    }
+    src_impr = (byte)tot_square(src_impr);  /* (lab) an airbase is no city for ToT's roads */
+    dst_impr = (byte)tot_square(dst_impr);
     if (((src_impr & 0x22) == 0) || ((dst_impr & 0x22) == 0)) {
       if ((unit_types[units[unit].type].flags & UTYPE_ALPINE) == 0) {
         if (((src_impr & 0x12) == 0) || ((dst_impr & 0x12) == 0)) {

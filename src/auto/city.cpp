@@ -2616,7 +2616,7 @@ int __cdecl city_tile_yield(int city,int tile_index,int yield_type)
     if ((game.multiplayer != '\0') && (mp_doubles.production != 0)) {
       yield_value = yield_value << 1;
     }
-    tile_improv = tile_improvements(x,y);
+    tile_improv = tot_square(tile_improvements(x,y));  /* (lab) */
     improv_bits = (byte)tile_improv;
     if (terrain == TERRAIN_OCEAN) {
       if ((yield_type == 0) && (result = city_has_improvement(city,IMP_HARBOR), result != 0)) {

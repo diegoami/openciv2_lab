@@ -1672,6 +1672,7 @@ void MapView::draw_tile_roads(DibSurface *surface,int screen_x,int screen_y,int 
         known = known_at(x2,y2,viewer_civ);
         nbr_improvements = (uint)*known;
       }
+      nbr_improvements = tot_square(nbr_improvements);  /* (lab) */
       if (((nbr_improvements & 0x12) != 0) &&
          ((road_count = road_count + 1, has_rail == 0 || ((nbr_improvements & 0x22) == 0)))) {
         road_sprites_block.road_sprites[dir + 1].draw((RECT *)road_rect,
@@ -1692,7 +1693,7 @@ void MapView::draw_tile_roads(DibSurface *surface,int screen_x,int screen_y,int 
           known = known_at(x2,y2,viewer_civ);
           nbr_improvements = (uint)*known;
         }
-        if ((nbr_improvements & 0x22) != 0) {
+        if ((tot_square(nbr_improvements) & 0x22) != 0) {  /* (lab) */
           rail_count++;
           road_sprites_block.railroad_sprites[dir + 1].draw((RECT *)rail_rect,
                      surface,screen_x,screen_y);

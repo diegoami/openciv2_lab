@@ -40,6 +40,12 @@ static inline int tot_step(int cost, i8 ground) { return cost == TOT_OWN_COST ? 
 /* The same where paths are sought, in quarters; no step is free there. */
 static inline int tot_path_step(int cost, i8 ground) { return cost == 0 ? 1 : tot_step(cost, ground) * 4; }
 
+/* A square's improvements where the city's bit means a city's own square, as
+   ToT asks (& 0xc2 == 2): an airbase (0x42) and a transporter (0x82) have
+   that bit too, and are no city, nor polluted.  MGE takes the bit as it is,
+   so its airbases yield what a city's square does; MGE's games keep that. */
+int tot_square(int improvements);
+
 /* What helps a defender, in halves of its strength: MGE's numbers, unless
    ToTPP's rows of a ToT game's rules say other. */
 struct TotDefence {

@@ -6312,7 +6312,7 @@ i32 __cdecl tile_city_owner(int x,int y)
     result = 0xffffffff;
   }
   else {
-    result = tile_improvements(x,y);
+    result = tot_square(tile_improvements(x,y));  /* (lab) */
     if (((byte)result & 0x42) == 2) {
       result = tile_owner(x,y);
     }

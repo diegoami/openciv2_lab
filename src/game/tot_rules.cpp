@@ -229,6 +229,13 @@ int tot_may_build(int civ, int unit_type)
     return !tot.active || (tot.may_build[unit_type] >> (civ & 7) & 1);
 }
 
+int tot_square(int improvements)
+{
+    if (tot.active && (improvements & TILE_CITY) && (improvements & (TILE_FORTRESS | TILE_POLLUTION)))
+        improvements &= ~(TILE_CITY | TILE_POLLUTION);
+    return improvements;
+}
+
 int tot_closed(int unit_type, int terrain)
 {
     /* ToT 0x54cc29: closed to whatever does not fly (ToTPP's ImpassableAir: nor

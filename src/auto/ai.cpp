@@ -4588,7 +4588,7 @@ static int ai_orders_terraformer(AiUnitOrders *o)
   }
   if (own_dist < 3) {
     map_tile = tile_at(x2,y3);
-    tile_byte = map_tile->improvements;
+    tile_byte = (byte)tot_square(map_tile->improvements);  /* (lab) */
     tile_flags = (uint)tile_byte;
     if ((tile_byte & 0xe) == 0) {
       if ((terrain_types[terrain2].mine_ai_govt != '\0') &&
@@ -4623,7 +4623,7 @@ static int ai_orders_terraformer(AiUnitOrders *o)
         tile_byte = tile_terrain(x,y2);
         map_tile = tile_at(x,y2);
         tile_flags = (uint)map_tile->improvements;
-        if ((map_tile->improvements & 0xe) == 0) {
+        if ((tot_square(map_tile->improvements) & 0xe) == 0) {  /* (lab) */
           if ((terrain_types[tile_byte].mine_ai_govt != '\0') &&
              ((char)terrain_types[tile_byte].mine_ai_govt <
               (char)terrain_types[tile_byte].irrigate_ai_govt)) {
