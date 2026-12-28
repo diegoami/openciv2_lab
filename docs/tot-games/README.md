@@ -4,21 +4,23 @@ Whole games of the OpenCiv2 lab, the computer in every seat and nobody looking: 
 four at once on four cores). Names and numbers only. They say how the AI of Civilization II Multiplayer Gold, as this lab
 reconstructs it, plays these boards; not how the original Test of Time does, with which nothing was compared.
 
-**Two sets of 120.** The files ending in `-2` were played with commit `4fa35f7` on 27 December 2026 and are the ones to use. Those
-without were played with `46c94e2` and are kept beside them:
+**Use these five files:** `roman-civil-wars-3`, `constantine-3`, `fall-of-rome-2`, `bronze-age-1200-bc-2`, `hannibal-2`. The others are
+kept beside them and are superseded:
 
-* **Superseded:** `fall-of-rome`, `hannibal`, `bronze-age-1200-bc`, `constantine`. They took ToTPP's `CityPopulationLossAttack` and
-  `...Capture` for a number of citizens; they are 1 none, 2 never the last one. The last two scenarios also played without ToTPP's
-  rows on railroads, rivers, caravans, Leonardo's Workshop and the size of the computer's armies.
-* **The same game by game:** `roman-civil-wars`, which has no row of ToTPP's: all 24 ended with the same points, cities and turn.
+* **Without a number,** commit `46c94e2`: took ToTPP's `CityPopulationLossAttack` and `...Capture` for a number of citizens; they are
+  1 none, 2 never the last one. Bronze Age and Constantine also played without ToTPP's rows on railroads, rivers, caravans, Leonardo's
+  Workshop and the size of the computer's armies. (The Roman Civil Wars, without rows of ToTPP's, are the same games as their `-2`.)
+* **`roman-civil-wars-2` and `constantine-2`,** commit `4fa35f7`: a square with an airbase yielded what a city's does, as in Multiplayer
+  Gold and not in Test of Time. All 24 games of both changed; 6,079 squares of the Roman Civil Wars have an airbase, 29 of Constantine.
+  The other three scenarios have none: played again with `00c9847`, all 72 games were the same, so their `-2` files stand.
 
-| File | Scenario (Test of Time installation) | Difficulty | Whose objectives decide | Verdicts of 24: decisive victory, marginal victory, draw, marginal defeat, decisive defeat | in the older file |
+| File | Scenario (Test of Time installation) | Difficulty | Whose objectives decide | Verdicts of 24: decisive victory, marginal victory, draw, marginal defeat, decisive defeat | in the older files |
 | --- | --- | --- | --- | --- | --- |
 | `fall-of-rome-2.jsonl` | `FallRome/ROMFALL.scn` | 5 | West Romans | 0, 1, 5, 4, 14 | 0, 0, 8, 6, 10 |
 | `bronze-age-1200-bc-2.jsonl` | `Scenario/ToT_AE-1200BC/ae-1200b.scn` | 5 | each civ's own | nobody wins; the Assyrians draw 4 times, the Egyptians 5 times | nobody wins, one draw |
-| `constantine-2.jsonl` | `Scenario/ToT_Constantine/Const.scn` | 3 | Western Dyarchy | 0, 22, 1, 1, 0 | 0, 19, 4, 1, 0 |
+| `constantine-3.jsonl` | `Scenario/ToT_Constantine/Const.scn` | 3 | Western Dyarchy | 0, 22, 2, 0, 0 | `-2`: 0, 22, 1, 1, 0; first: 0, 19, 4, 1, 0 |
 | `hannibal-2.jsonl` | `Scenario/Hannibal/Hannibal.scn` | 4 | Carthaginians | 0, 0, 0, 21, 3 | 0, 0, 0, 18, 6 |
-| `roman-civil-wars-2.jsonl` | `Scenario/Roman Civil Wars/RomCivWars.SCN` | 5 | each civ's own | nobody wins; the Roman Senate draws all 24, the Parthians 6 | the same |
+| `roman-civil-wars-3.jsonl` | `Scenario/Roman Civil Wars/RomCivWars.SCN` | 5 | each civ's own | nobody wins; the Roman Senate draws all 24, the Parthians 2 | the Senate 24, the Parthians 6 |
 
 24 games are few: a difference of two or three verdicts between two such rows may be chance.
 
@@ -56,7 +58,7 @@ Points, cities, verdict and turn were checked against what the game itself write
 
 ## What is not played
 
-In the files ending in `-2` every trigger, action and row of `@COSMIC2` met is one the lab follows. That does not make the games the
+In the five files to use every trigger, action and row of `@COSMIC2` met is one the lab follows. That does not make the games the
 original's: ToT's pollution rule and several fields of `@UNITS_ADVANCED` are left out in all five ([TOT.md](../TOT.md), Stage 4).
 
 Made with `tools/tot/record_games.py`.
